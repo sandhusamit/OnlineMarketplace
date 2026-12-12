@@ -1,0 +1,90 @@
+services:
+
+  # 1. MongoDB
+  mongodb:
+    image: mongo:8.0
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    ports:
+      - "127.0.0.1:27018:27017"
+
+  # 2. Eureka Discovery Server
+  discovery-server:
+    image: marketplace-discovery:dev
+    build: ./discovery-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # 3. Marketplace Service (MS1)
+  marketplace-service:
+    image: marketplace-service:dev
+    build: ./marketplace-service
+    ports:
+      - "8081:8081"
+    environment:
+      EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
+      MONGODB_URI: mongodb://mongodb:27017/online_marketplace
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/api/system/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # 4. Marketplace Gateway (MS2)
+  marketplace-gateway:
+    image: marketplace-gateway:dev
+    build: ./marketplace-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
+      CORS_ALLOWED_ORIGIN: http://localhost:5173
+    depends_on:
+      marketplace-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # 5. React Frontend
+  marketplace-client:
+    image: marketplace-client:dev
+    build: ./marketplace-client
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: http://localhost:8080/api
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./marketplace-client:/app
+      - client-node-modules:/app/node_modules
+    depends_on:
+      marketplace-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+# Persistent Volumes
+volumes:
+  mongo-data:
+  client-node-modules:
