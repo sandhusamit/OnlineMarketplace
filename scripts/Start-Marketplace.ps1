@@ -40,16 +40,34 @@ function Wait-ForService {
     throw "Service startup timed out: $Url"
 }
 
+function Start-Frontend {
+    $clientPath = Join-Path $PSScriptRoot "../marketplace-client"
+
+    Start-Process powershell.exe `
+        -WorkingDirectory $clientPath `
+        -ArgumentList "-NoExit", "-Command", "npm run dev -- --strictPort"
+}
+
+# -------------------------------------------------------------------------------- Start Marketplace Application --------------------------------------------------------------------------------
 # 1. Discovery Server
 Start-ServiceApp "discovery-server"
 Wait-ForService "http://localhost:8761"
 
 # 2. Marketplace Service
 Start-ServiceApp "marketplace-service"
-Wait-ForService "http://localhost:8081/api/system/ping"
+Wait-ForService "http://localhost:8081/api/system/health"
 
 # 3. Marketplace Gateway
 Start-ServiceApp "marketplace-gateway"
 Wait-ForService "http://localhost:8080/api/health"
 
 Write-Host "Marketplace backend is ready!" -ForegroundColor Green
+
+# 4. Marketplace Frontend
+Start-Frontend
+Wait-ForService "http://localhost:5173"
+
+Write-Host "Marketplace frontend is ready!" -ForegroundColor Green
+
+# 5. Open application
+Start-Process "http://localhost:5173"
