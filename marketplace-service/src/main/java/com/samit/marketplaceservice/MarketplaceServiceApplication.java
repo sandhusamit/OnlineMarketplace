@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class MarketplaceServiceApplication {
 
     public static void main(String[] args) {
+
         SpringApplication.run(MarketplaceServiceApplication.class, args);
     }
 
