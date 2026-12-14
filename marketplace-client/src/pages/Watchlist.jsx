@@ -7,10 +7,10 @@ export default function Watchlist() {
     const { watchlist } = useShop();
     return (
         <main className="container page">
-            <h1 className="page-title">Watchlist</h1>
+            <h1 className="page-title">Saved items</h1>
             {watchlist.length === 0 ? (
-                <EmptyState icon="♡" title="Your watchlist is empty">
-                    Tap the heart on any listing to keep an eye on it. <Link to="/search">Browse listings</Link>
+                <EmptyState icon="♡" title="Nothing saved yet">
+                    Tap the heart on any listing to set it aside for later. <Link to="/search">Browse listings</Link>
                 </EmptyState>
             ) : (
                 <>

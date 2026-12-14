@@ -15,7 +15,7 @@ function availabilityMessage(product) {
     if (product.status === "DISCONTINUED") return "This item has been discontinued and is no longer for sale.";
     if (product.status === "INACTIVE") return "This listing is currently hidden by the seller.";
     if (product.sellerStatus !== "ACTIVE") return "This seller is not currently accepting orders.";
-    if (product.quantity === 0) return "Out of stock. Add it to your watchlist to find it again later.";
+    if (product.quantity === 0) return "Out of stock. Save it to find it again later.";
     return null;
 }
 
@@ -87,7 +87,7 @@ function PurchasePanel({ product }) {
                     </div>
                     <div className="purchase-actions">
                         <button type="button" className="btn btn-primary btn-lg btn-block" disabled={!canBuy} onClick={buyNow}>
-                            Buy It Now
+                            Buy now
                         </button>
                         <button type="button" className="btn btn-outline btn-lg btn-block" disabled={!canBuy} onClick={add}>
                             Add to cart
@@ -99,7 +99,7 @@ function PurchasePanel({ product }) {
             <WatchButton product={product} label />
 
             <ul className="trust-list">
-                <li>🛡️ Money-back guarantee if the item isn't as described</li>
+                <li>🛡️ Agora buyer promise: refund if it isn't as described</li>
                 <li>↩️ 30-day returns</li>
                 <li>🚚 Ships from {product.sellerName}</li>
             </ul>

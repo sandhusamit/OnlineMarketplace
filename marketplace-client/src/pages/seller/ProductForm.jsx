@@ -110,7 +110,7 @@ export default function ProductForm() {
     return (
         <main className="container page">
             <nav className="breadcrumbs">
-                <Link to="/seller">Seller Hub</Link> › <span>{isNew ? "Create listing" : "Edit listing"}</span>
+                <Link to="/seller">Seller Studio</Link> › <span>{isNew ? "Create listing" : "Edit listing"}</span>
             </nav>
             <h1 className="page-title">{isNew ? "Create a listing" : "Edit listing"}</h1>
             {error ? (

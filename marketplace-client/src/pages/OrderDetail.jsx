@@ -64,7 +64,7 @@ export default function OrderDetail() {
                 </div>
             )}
             <nav className="breadcrumbs">
-                {isAdmin ? <Link to="/admin?tab=orders">Admin · Orders</Link> : isSeller ? <Link to="/seller?tab=sales">Seller Hub · Sales</Link> : <Link to="/orders">Purchase history</Link>} ›{" "}
+                {isAdmin ? <Link to="/admin?tab=orders">Admin · Orders</Link> : isSeller ? <Link to="/seller?tab=sales">Seller Studio · Sales</Link> : <Link to="/orders">Purchase history</Link>} ›{" "}
                 <span>Order #{shortId(order.id)}</span>
             </nav>
             <div className="page-header">

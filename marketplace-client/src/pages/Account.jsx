@@ -68,7 +68,7 @@ function CustomerAccount({ user }) {
             <aside className="card account-side">
                 <h2>Shortcuts</h2>
                 <Link to="/orders">Purchase history →</Link>
-                <Link to="/watchlist">Watchlist →</Link>
+                <Link to="/watchlist">Saved items →</Link>
                 <Link to="/cart">Shopping cart →</Link>
                 <p className="muted small">Member since {formatDate(customer.createdAt)}</p>
             </aside>
@@ -88,7 +88,7 @@ export default function Account() {
                     <p>
                         Signed in as <strong>{user.name}</strong> ({user.email}) · {user.role.toLowerCase()} account
                     </p>
-                    {user.role === "SELLER" && <Link to="/seller?tab=profile">Edit your store profile in Seller Hub →</Link>}
+                    {user.role === "SELLER" && <Link to="/seller?tab=profile">Edit your store profile in Seller Studio →</Link>}
                     {user.role === "ADMIN" && <Link to="/admin">Go to the admin dashboard →</Link>}
                 </section>
             )}

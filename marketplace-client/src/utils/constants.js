@@ -15,7 +15,7 @@ export const CATEGORIES = [
     { id: "TOYS", label: "Toys & Hobbies", icon: "🧸" },
     { id: "BOOKS", label: "Books & Media", icon: "📚" },
     { id: "COLLECTIBLES", label: "Collectibles & Art", icon: "🏺" },
-    { id: "AUTOMOTIVE", label: "Motors & Parts", icon: "🚗" },
+    { id: "AUTOMOTIVE", label: "Auto & Parts", icon: "🚗" },
 ];
 
 export const categoryLabel = (id) =>

@@ -269,7 +269,7 @@ export default function SellerDashboard() {
     return (
         <main className="container page">
             <div className="page-header">
-                <h1 className="page-title">Seller Hub</h1>
+                <h1 className="page-title">Seller Studio</h1>
             </div>
             <nav className="tabs" role="tablist">
                 {TABS.map(([id, label]) => (

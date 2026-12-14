@@ -49,7 +49,7 @@ export default function Login() {
                     submit(form);
                 }}
             >
-                <h1>Sign in to your account</h1>
+                <h1>Welcome back</h1>
                 <p className="muted">
                     New here? <Link to="/register">Create an account</Link>
                 </p>

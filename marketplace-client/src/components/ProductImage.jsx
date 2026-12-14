@@ -18,7 +18,7 @@ export default function ProductImage({ product, size = "md" }) {
     return (
         <div
             className={`product-image product-image-${size} placeholder`}
-            style={{ background: `linear-gradient(135deg, hsl(${h} 70% 94%), hsl(${(h + 40) % 360} 65% 84%))` }}
+            style={{ background: `radial-gradient(circle at 30% 25%, hsl(${h} 60% 93%), hsl(${(h + 30) % 360} 42% 80%))` }}
             role="img"
             aria-label={product?.name}
         >

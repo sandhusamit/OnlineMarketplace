@@ -8,7 +8,7 @@ export default function Stores() {
     const { data, error, loading, reload } = useAsync(() => sellersApi.list(), []);
     return (
         <main className="container page">
-            <h1 className="page-title">Stores</h1>
+            <h1 className="page-title">The stalls</h1>
             {error ? (
                 <ErrorMessage error={error} onRetry={reload} />
             ) : loading && !data ? (
