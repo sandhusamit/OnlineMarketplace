@@ -1,16 +1,96 @@
-# React + Vite
+# marketplace-client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite storefront for the Online Marketplace: browse and search listings, buy items, track and cancel orders, run a store (Seller Hub), and administer the marketplace.
 
-Currently, two official plugins are available:
+## Running
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run lint
+npm run build
+```
 
-## React Compiler
+Or start the whole stack from the repository root with `docker compose up -d --build --wait`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Data source: mock API vs. gateway
 
-## Expanding the ESLint configuration
+| Variable | Default | Meaning |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://localhost:8080/api` | Gateway base URL |
+| `VITE_USE_MOCK_API` | `true` | `true` = in-browser mock API with demo data; `false` = real gateway |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The marketplace endpoints aren't in the gateway yet, so by default the client uses an in-browser mock ([src/api/mock/mockAdapter.js](src/api/mock/mockAdapter.js)). It's plugged into axios as an adapter, so page code makes exactly the same HTTP calls either way. Mock data persists in `localStorage`. **Reset demo data** in the footer restores the seed.
+
+The footer's **Backend status** always checks the real gateway (`GET /api/health`), even in mock mode.
+
+### Demo accounts (mock mode only)
+
+All use the password `password123`. The login page also has one-click buttons.
+
+| Role | Email |
+|---|---|
+| Customer | `alice@example.com`, `bob@example.com` |
+| Seller | `techhub@example.com`, `vintage@example.com`, `peak@example.com`, `maple@example.com` |
+| Seller (suspended) | `bargain@example.com` |
+| Admin | `admin@marketplace.test` |
+
+## Features by role
+
+- **Everyone:** home page, keyword search, category/condition/price/stock filters, sorting, grid/list view, pagination, product detail, store pages, watchlist, cart.
+- **Customer:** checkout with shipping address, order confirmation, purchase history, order detail with status timeline, cancel while `PENDING`/`CONFIRMED`, profile and default address.
+- **Seller:** Seller Hub with listings (inline stock and status edits, edit, delete), sales (only the seller's own lines), store profile, create/edit listing form with server validation messages.
+- **Admin:** overview (sales, counts, orders by status, low stock), order status transitions, seller suspend/reinstate, customer list, all listings with status control.
+
+Role checks in the UI only hide things. The API must enforce every rule.
+
+## REST contract
+
+All paths are relative to `VITE_API_BASE_URL`. Errors follow [docs/api-error-contract.md](../docs/api-error-contract.md), and the client shows `message` and `fieldErrors[].message`. Authenticated requests send `Authorization: Bearer <token>`.
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `POST /auth/login` | anyone | `{email, password}` → `{token, user:{id,name,email,role,customerId,sellerId}}`; 401 `INVALID_CREDENTIALS` |
+| `POST /auth/register` | anyone | `{name,email,password,role: CUSTOMER\|SELLER, storeName?, phone?}` → 201 session; 409 `DUPLICATE_EMAIL` |
+| `GET /auth/me` | signed in | current user |
+| `GET /products` | anyone | `q, category, sellerId, condition (comma list), minPrice, maxPrice, inStock, sort (newest\|price_asc\|price_desc\|name_asc), page (0-based), size` → `{content,page,size,totalElements,totalPages}`. Public results show only `ACTIVE` listings from `ACTIVE` sellers. `includeInactive=true` is allowed for admins and for the seller whose `sellerId` is given. |
+| `GET /products/{id}` | anyone | includes `sellerName`, `sellerStatus`, `available`. `DISCONTINUED` stays viewable; `INACTIVE` returns 404 to anyone except the owner or an admin. |
+| `POST /products` | seller | 201; validation: name 3–120, category, condition, price > 0, quantity integer ≥ 0 |
+| `PUT /products/{id}` | owner, admin | full update |
+| `PATCH /products/{id}/status` | owner, admin | `{status: ACTIVE\|INACTIVE\|DISCONTINUED}` |
+| `PATCH /products/{id}/quantity` | owner, admin | `{quantity}` |
+| `DELETE /products/{id}` | owner, admin | 204; 409 `PRODUCT_HAS_ORDERS` if the listing is in any order |
+| `GET /sellers` | anyone | active sellers with `activeListings`, `itemsSold`; `all=true` is admin-only |
+| `GET /sellers/{id}` · `PUT /sellers/{id}` | anyone · owner, admin | |
+| `PATCH /sellers/{id}/status` | admin | `{status: ACTIVE\|SUSPENDED}`. A suspended seller can't sign in and their listings are hidden. |
+| `GET /customers` | admin | includes `orderCount` |
+| `GET /customers/{id}` · `PUT /customers/{id}` | owner, admin | `{name,email,phone,address:{street,city,province,postalCode,country}}`; 409 `DUPLICATE_EMAIL` |
+| `POST /orders` | customer | `{items:[{productId,quantity}], shippingAddress:{name,street,city,province,postalCode,country}}`. The server prices the order and ignores any client-supplied prices or totals. Returns 201 with `{subtotal, shipping, tax, total, items[].unitPrice/lineTotal, status: PENDING, statusHistory}`. Errors: 409 `INSUFFICIENT_STOCK` or `PRODUCT_UNAVAILABLE`; 400 for quantity < 1. Stock is decremented. |
+| `GET /orders` | signed in | customer gets own orders; seller gets orders with their items (only their lines, plus `sellerSubtotal`); admin gets all. Filters: `status`, `customerId` (admin). |
+| `GET /orders/{id}` | owner, seller of a line, admin | 403 / 404 otherwise |
+| `POST /orders/{id}/cancel` | owner, admin | only `PENDING`/`CONFIRMED`, else 409 `ORDER_NOT_CANCELLABLE`; restores stock |
+| `PATCH /orders/{id}/status` | admin | `{status}`, following the transition table below, else 409 `INVALID_STATUS_TRANSITION`; cancelling restores stock |
+| `GET /admin/summary` | admin | counts, `revenue`, `ordersByStatus`, `lowStock` |
+
+Pricing used by the mock: shipping is $9.99, free when the subtotal is $100 or more. Tax is 13%.
+
+**Order status transitions**
+
+| From | Allowed next |
+|---|---|
+| `PENDING` | `CONFIRMED`, `CANCELLED` |
+| `CONFIRMED` | `SHIPPED`, `CANCELLED` |
+| `SHIPPED` | `DELIVERED` |
+| `DELIVERED`, `CANCELLED` | final |
+
+## Project layout
+
+```
+src/
+  api/          apiClient (axios, auth header, error normalisation), services, mock/
+  context/      auth, cart & watchlist, toasts
+  hooks/        useAsync (loading/error state), useLiveCart (re-checks prices and stock)
+  components/   header, footer, product card, form field, badges, guards…
+  pages/        storefront, cart/checkout, orders, account, seller/, admin/
+  utils/        enums and transition table, formatting
+```
