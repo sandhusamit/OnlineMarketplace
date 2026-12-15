@@ -1,4 +1,4 @@
-package com.samit.marketplaceservice.dto;
+package com.samit.marketplacegateway.dto;
 
 import java.time.Instant;
 import java.util.List;
