@@ -44,6 +44,8 @@ public class SecurityConfig {
                         NoOpServerSecurityContextRepository.getInstance())
                 .authorizeExchange(auth -> auth
                         .pathMatchers("/api/system/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/products", "/api/products/**").permitAll()
+                        .pathMatchers("/api/products", "/api/products/**").hasAnyRole("SELLER", "ADMIN")
                         .pathMatchers(HttpMethod.POST,
                                 "/api/auth/login",
                                 "/api/auth/register").permitAll()
@@ -82,6 +84,8 @@ public class SecurityConfig {
                 .authenticationManager(manager)
                 .authorizeExchange(auth -> auth
                         .pathMatchers("/css/**").permitAll()
+                        .pathMatchers("/products", "/products/**", "/catalogue").permitAll()
+                        .pathMatchers("/admin/products", "/admin/products/**").hasRole("ADMIN")
                         .pathMatchers("/sellers", "/sellers/**")
                         .hasRole("ADMIN")
                         .anyExchange().authenticated()
