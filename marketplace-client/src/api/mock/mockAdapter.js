@@ -21,7 +21,7 @@ const LATENCY_MS = 250;
 const CATEGORIES = ["ELECTRONICS", "FASHION", "HOME_GARDEN", "SPORTS", "TOYS", "BOOKS", "COLLECTIBLES", "AUTOMOTIVE"];
 const CONDITIONS = ["NEW", "OPEN_BOX", "REFURBISHED", "USED"];
 const PRODUCT_STATUSES = ["ACTIVE", "INACTIVE", "DISCONTINUED"];
-const SELLER_STATUSES = ["ACTIVE", "SUSPENDED"];
+const SELLER_STATUSES = ["ACTIVE", "INACTIVE", "SUSPENDED"];
 const TRANSITIONS = {
     PENDING: ["CONFIRMED", "CANCELLED"],
     CONFIRMED: ["SHIPPED", "CANCELLED"],
@@ -145,6 +145,40 @@ function presentProduct(p) {
         sellerStatus: seller?.status ?? "SUSPENDED",
         available: p.status === "ACTIVE" && p.quantity > 0 && seller?.status === "ACTIVE",
     };
+}
+
+// Mirrors the seller service: storeName, contactName and email are required on
+// creation; email is fixed afterwards (the update payload has no email field).
+function validateSellerProfile(body, { creating }) {
+    check([
+        isBlank(body.storeName) ? fe("storeName", "Store name is required") : null,
+        String(body.storeName ?? "").length > 80 ? fe("storeName", "Store name must be at most 80 characters") : null,
+        isBlank(body.contactName) ? fe("contactName", "Contact name is required") : null,
+        creating && isBlank(body.email) ? fe("email", "Email is required") : null,
+        creating && !isBlank(body.email) && !EMAIL_RE.test(body.email) ? fe("email", "Enter a valid email address") : null,
+        String(body.description ?? "").length > 1000 ? fe("description", "Description must be at most 1000 characters") : null,
+    ]);
+}
+
+const sellerProfileFields = (body) => ({
+    storeName: String(body.storeName).trim(),
+    contactName: String(body.contactName).trim(),
+    phone: String(body.phone ?? "").trim(),
+    description: String(body.description ?? "").trim(),
+    location: String(body.location ?? "").trim(),
+});
+
+function createSeller(body) {
+    const seller = {
+        id: newId("s"),
+        userId: body.userId ?? null,
+        ...sellerProfileFields(body),
+        email: String(body.email).trim().toLowerCase(),
+        status: "ACTIVE",
+        createdAt: now(),
+    };
+    db.sellers.push(seller);
+    return seller;
 }
 
 function presentSeller(s) {
@@ -297,11 +331,7 @@ route("post", "/auth/register", ({ body }) => {
         db.customers.push(customer);
         user.customerId = customer.id;
     } else {
-        const seller = {
-            id: newId("s"), userId: user.id, storeName: String(body.storeName).trim(), contactName: user.name,
-            email, phone: body.phone ?? "", description: "", location: "", status: "ACTIVE", createdAt: now(),
-        };
-        db.sellers.push(seller);
+        const seller = createSeller({ userId: user.id, storeName: body.storeName, contactName: user.name, email, phone: body.phone });
         user.sellerId = seller.id;
     }
     db.users.push(user);
@@ -362,7 +392,7 @@ route("get", "/products/:id", ({ id, user }) => {
 route("post", "/products", ({ body, user }) => {
     requireRole(user, "SELLER");
     const seller = sellerById(user.sellerId);
-    if (seller?.status !== "ACTIVE") throw forbidden("Suspended sellers cannot create listings.");
+    if (seller?.status !== "ACTIVE") throw forbidden("Only active sellers can create listings.");
     const product = { id: newId("p"), sellerId: user.sellerId, ...validateProduct(body), createdAt: now(), updatedAt: now() };
     db.products.push(product);
     save();
@@ -435,24 +465,33 @@ route("get", "/sellers/:id", ({ id, user }) => {
     return presentSeller(seller);
 });
 
+route("post", "/sellers", ({ body, user }) => {
+    requireUser(user);
+    // Admins can create a store for any user; anyone else only for themselves.
+    const userId = body.userId ?? user.id;
+    if (user.role !== "ADMIN" && userId !== user.id) throw forbidden("You can only create a store for your own account.");
+    validateSellerProfile(body, { creating: true });
+    const owner = db.users.find((u) => u.id === userId);
+    if (owner?.sellerId && sellerById(owner.sellerId)) {
+        throw conflict("SELLER_EXISTS", "This user already has a seller profile.");
+    }
+    const seller = createSeller({ ...body, userId });
+    if (owner) {
+        owner.sellerId = seller.id;
+        owner.role = owner.role === "ADMIN" ? "ADMIN" : "SELLER";
+    }
+    save();
+    return reply(201, presentSeller(seller));
+});
+
 route("put", "/sellers/:id", ({ id, body, user }) => {
     requireUser(user);
     const seller = sellerById(id);
     if (!seller) throw notFound("Seller", id);
     if (user.role !== "ADMIN" && user.sellerId !== id) throw forbidden("You can only edit your own seller profile.");
-    check([
-        isBlank(body.storeName) ? fe("storeName", "Store name is required") : null,
-        String(body.storeName ?? "").length > 80 ? fe("storeName", "Store name must be at most 80 characters") : null,
-        isBlank(body.contactName) ? fe("contactName", "Contact name is required") : null,
-        String(body.description ?? "").length > 1000 ? fe("description", "Description must be at most 1000 characters") : null,
-    ]);
-    Object.assign(seller, {
-        storeName: String(body.storeName).trim(),
-        contactName: String(body.contactName).trim(),
-        phone: String(body.phone ?? "").trim(),
-        description: String(body.description ?? "").trim(),
-        location: String(body.location ?? "").trim(),
-    });
+    validateSellerProfile(body, { creating: false });
+    // Any email in the body is ignored: it cannot be changed through this endpoint.
+    Object.assign(seller, sellerProfileFields(body));
     save();
     return presentSeller(seller);
 });
@@ -465,6 +504,17 @@ route("patch", "/sellers/:id/status", ({ id, body, user }) => {
     seller.status = body.status;
     save();
     return presentSeller(seller);
+});
+
+route("delete", "/sellers/:id", ({ id, user }) => {
+    requireRole(user, "ADMIN");
+    if (!sellerById(id)) throw notFound("Seller", id);
+    // Past orders keep their line items; the seller's listings go with the store.
+    db.sellers = db.sellers.filter((s) => s.id !== id);
+    db.products = db.products.filter((p) => p.sellerId !== id);
+    db.users.filter((u) => u.sellerId === id).forEach((u) => (u.sellerId = null));
+    save();
+    return reply(204, null);
 });
 
 // --- customers
@@ -653,6 +703,7 @@ route("get", "/admin/summary", ({ user }) => {
         customers: db.customers.length,
         sellers: db.sellers.length,
         suspendedSellers: db.sellers.filter((s) => s.status === "SUSPENDED").length,
+        inactiveSellers: db.sellers.filter((s) => s.status === "INACTIVE").length,
         products: db.products.length,
         activeProducts: db.products.filter((p) => p.status === "ACTIVE").length,
         orders: db.orders.length,

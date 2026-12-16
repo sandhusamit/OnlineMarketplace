@@ -36,7 +36,7 @@ export const conditionLabel = (id) =>
 
 export const PRODUCT_STATUSES = ["ACTIVE", "INACTIVE", "DISCONTINUED"];
 
-export const SELLER_STATUSES = ["ACTIVE", "SUSPENDED"];
+export const SELLER_STATUSES = ["ACTIVE", "INACTIVE", "SUSPENDED"];
 
 export const ORDER_STATUSES = [
     "PENDING",

@@ -54,7 +54,8 @@ function TopStores() {
                         <span>
                             <strong>{s.storeName}</strong>
                             <span className="muted small">
-                                {s.activeListings} listings · {s.location || "Canada"}
+                                {s.activeListings != null && `${s.activeListings} listings · `}
+                                {s.location || "Canada"}
                             </span>
                         </span>
                     </Link>

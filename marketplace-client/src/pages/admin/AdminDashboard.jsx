@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { adminApi, customersApi, ordersApi, productsApi, sellersApi } from "../../api/services.js";
 import { useToast } from "../../context/contexts.js";
 import { useAsync } from "../../hooks/useAsync.js";
-import { ORDER_STATUSES, ORDER_TRANSITIONS, PRODUCT_STATUSES, categoryLabel } from "../../utils/constants.js";
+import { ORDER_STATUSES, ORDER_TRANSITIONS, PRODUCT_STATUSES, SELLER_STATUSES, categoryLabel } from "../../utils/constants.js";
 import { formatDate, formatPrice, shortId, titleCase } from "../../utils/format.js";
 import StatusBadge from "../../components/StatusBadge.jsx";
 import { EmptyState, ErrorMessage, Spinner } from "../../components/Feedback.jsx";
@@ -173,6 +173,9 @@ function Orders() {
     );
 }
 
+const SUSPEND_WARNING = (name) =>
+    `Suspend ${name}? Their listings will be hidden and they won't be able to sign in.`;
+
 function Sellers() {
     const { data: sellers, error, loading, reload, setData } = useAsync(() => sellersApi.list({ all: true }), []);
     const [busy, run] = useAction();
@@ -193,41 +196,56 @@ function Sellers() {
                     </tr>
                 </thead>
                 <tbody>
-                    {sellers.map((s) => {
-                        const next = s.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
-                        return (
-                            <tr key={s.id}>
-                                <td>
-                                    <Link to={`/sellers/${s.id}`}>{s.storeName}</Link>
-                                </td>
-                                <td>
-                                    {s.contactName}
-                                    <div className="muted small">{s.email}</div>
-                                </td>
-                                <td>{formatDate(s.createdAt)}</td>
-                                <td className="num">{s.activeListings}</td>
-                                <td className="num">{s.itemsSold}</td>
-                                <td>
-                                    <StatusBadge status={s.status} />
-                                </td>
-                                <td className="actions">
-                                    <button
-                                        type="button"
-                                        className={`btn btn-xs ${next === "SUSPENDED" ? "btn-danger-outline" : "btn-secondary"}`}
-                                        disabled={busy === s.id}
-                                        onClick={() =>
-                                            (next === "ACTIVE" || window.confirm(`Suspend ${s.storeName}? Their listings will be hidden and they won't be able to sign in.`)) &&
-                                            run(s.id, () => sellersApi.updateStatus(s.id, next), `${s.storeName} ${next === "ACTIVE" ? "reinstated" : "suspended"}`, (u) =>
-                                                setData((list) => list.map((x) => (x.id === u.id ? u : x))),
-                                            )
-                                        }
-                                    >
-                                        {next === "ACTIVE" ? "Reinstate" : "Suspend"}
-                                    </button>
-                                </td>
-                            </tr>
-                        );
-                    })}
+                    {sellers.map((s) => (
+                        <tr key={s.id}>
+                            <td>
+                                <Link to={`/sellers/${s.id}`}>{s.storeName}</Link>
+                            </td>
+                            <td>
+                                {s.contactName}
+                                <div className="muted small">{s.email}</div>
+                            </td>
+                            <td>{formatDate(s.createdAt)}</td>
+                            <td className="num">{s.activeListings ?? "—"}</td>
+                            <td className="num">{s.itemsSold ?? "—"}</td>
+                            <td>
+                                <StatusBadge status={s.status} />
+                            </td>
+                            <td className="actions">
+                                <select
+                                    aria-label={`Status for ${s.storeName}`}
+                                    value={s.status}
+                                    disabled={busy === s.id}
+                                    onChange={(e) => {
+                                        const next = e.target.value;
+                                        if (next === "SUSPENDED" && !window.confirm(SUSPEND_WARNING(s.storeName))) return;
+                                        run(s.id, () => sellersApi.updateStatus(s.id, next), `${s.storeName} is now ${titleCase(next).toLowerCase()}`, (u) =>
+                                            setData((list) => list.map((x) => (x.id === u.id ? u : x))),
+                                        );
+                                    }}
+                                >
+                                    {SELLER_STATUSES.map((st) => (
+                                        <option key={st} value={st}>
+                                            {titleCase(st)}
+                                        </option>
+                                    ))}
+                                </select>
+                                <button
+                                    type="button"
+                                    className="btn btn-xs btn-danger-outline"
+                                    disabled={busy === s.id}
+                                    onClick={() =>
+                                        window.confirm(`Delete ${s.storeName}? This removes the store and its listings and cannot be undone.`) &&
+                                        run(s.id, () => sellersApi.remove(s.id), `${s.storeName} deleted`, () =>
+                                            setData((list) => list.filter((x) => x.id !== s.id)),
+                                        )
+                                    }
+                                >
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    ))}
                 </tbody>
             </table>
         </div>

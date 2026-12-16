@@ -30,12 +30,27 @@ export const productsApi = {
     remove: (id) => data(apiClient.delete(`/products/${id}`)),
 };
 
+// Seller service contract (gateway → marketplace-service):
+//   create payload: userId, storeName, contactName, email, phone, description, location
+//   update payload: storeName, contactName, phone, description, location (email is immutable)
+//   status payload: { status } with ACTIVE | INACTIVE | SUSPENDED
+const SELLER_CREATE_FIELDS = ["userId", "storeName", "contactName", "email", "phone", "description", "location"];
+const SELLER_UPDATE_FIELDS = ["storeName", "contactName", "phone", "description", "location"];
+
+// Send only the fields the contract accepts, so forms can pass a whole seller object.
+const pick = (source = {}, keys) =>
+    Object.fromEntries(keys.filter((k) => source[k] !== undefined).map((k) => [k, source[k]]));
+
 export const sellersApi = {
-    list: (params) => data(apiClient.get("/sellers", { params: clean(params) })),
+    // GET /sellers lists active sellers; { all: true } includes inactive and suspended ones.
+    list: ({ all = false } = {}) =>
+        data(apiClient.get("/sellers", { params: all ? { all: true } : {} })),
     get: (id) => data(apiClient.get(`/sellers/${id}`)),
-    update: (id, seller) => data(apiClient.put(`/sellers/${id}`, seller)),
+    create: (seller) => data(apiClient.post("/sellers", pick(seller, SELLER_CREATE_FIELDS))),
+    update: (id, seller) => data(apiClient.put(`/sellers/${id}`, pick(seller, SELLER_UPDATE_FIELDS))),
     updateStatus: (id, status) =>
         data(apiClient.patch(`/sellers/${id}/status`, { status })),
+    remove: (id) => data(apiClient.delete(`/sellers/${id}`)),
 };
 
 export const customersApi = {
