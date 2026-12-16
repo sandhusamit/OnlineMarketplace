@@ -1,15 +1,16 @@
 package com.samit.marketplaceservice.controller;
 
-import com.samit.marketplaceservice.dto.CreateSellerRequest;
-import com.samit.marketplaceservice.dto.UpdateSellerRequest;
-import com.samit.marketplaceservice.dto.UpdateSellerStatusRequest;
-import com.samit.marketplaceservice.model.Seller;
+import com.samit.marketplaceservice.dto.*;
+import com.samit.marketplaceservice.model.*;
 import com.samit.marketplaceservice.service.SellerService;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -24,50 +25,101 @@ public class SellerController {
         this.service = service;
     }
 
+    private boolean isAdmin(Jwt jwt) {
+        return jwt != null &&
+                "ADMIN".equals(jwt.getClaimAsString("role"));
+    }
+
+    private boolean isOwner(Seller seller, Jwt jwt) {
+        return jwt != null &&
+                jwt.getSubject().equals(seller.userId());
+    }
+
+    private Mono<Seller> authorizeOwner(String id, Jwt jwt) {
+        return service.findById(id)
+                .flatMap(seller ->
+                        isAdmin(jwt) || isOwner(seller, jwt)
+                                ? Mono.just(seller)
+                                : Mono.error(forbidden()));
+    }
+
+    private ResponseStatusException forbidden() {
+        return new ResponseStatusException(
+                HttpStatus.FORBIDDEN, "Access denied");
+    }
+
     @GetMapping
     public Flux<Seller> findAll(
-            @RequestParam(name = "all", defaultValue = "false")
-            boolean all) {
+            @RequestParam(defaultValue = "false") boolean all,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        if (all && !isAdmin(jwt)) {
+            return Flux.error(forbidden());
+        }
 
         return service.findAll(all);
     }
 
     @GetMapping("/{id}")
     public Mono<Seller> findById(
-            @PathVariable("id") String id) {
+            @PathVariable String id,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        return service.findById(id);
+        return service.findById(id)
+                .flatMap(seller ->
+                        seller.status() == SellerStatus.ACTIVE
+                                || isAdmin(jwt)
+                                || isOwner(seller, jwt)
+                                ? Mono.just(seller)
+                                : Mono.error(new ResponseStatusException(
+                                HttpStatus.NOT_FOUND)));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Mono<Seller> create(
-            @Valid @RequestBody CreateSellerRequest request) {
+            @Valid @RequestBody CreateSellerRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        if (!isAdmin(jwt)) {
+            return Mono.error(forbidden());
+        }
 
         return service.create(request);
     }
 
     @PutMapping("/{id}")
     public Mono<Seller> update(
-            @PathVariable("id") String id,
-            @Valid @RequestBody UpdateSellerRequest request) {
+            @PathVariable String id,
+            @Valid @RequestBody UpdateSellerRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        return service.update(id, request);
+        return authorizeOwner(id, jwt)
+                .then(service.update(id, request));
     }
 
     @PatchMapping("/{id}/status")
     public Mono<Seller> updateStatus(
-            @PathVariable("id") String id,
-            @Valid @RequestBody UpdateSellerStatusRequest request) {
+            @PathVariable String id,
+            @Valid @RequestBody UpdateSellerStatusRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        return service.updateStatus(id, request.status());
+        return authorizeOwner(id, jwt)
+                .flatMap(seller -> {
+
+                    if (!isAdmin(jwt) &&
+                            (request.status() == SellerStatus.SUSPENDED ||
+                                    seller.status() == SellerStatus.SUSPENDED)) {
+                        return Mono.error(forbidden());
+                    }
+
+                    return service.updateStatus(id, request.status());
+                });
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public Mono<Void> delete(
-            @PathVariable("id") String id) {
-
+    public Mono<Void> delete(@PathVariable String id) {
         return service.delete(id);
     }
 }

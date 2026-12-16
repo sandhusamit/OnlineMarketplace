@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Seller Management</title>
+    <link rel="stylesheet" th:href="@{/css/sellers.css}">
+</head>
+<body>
+
+<h1>Seller Management</h1>
+
+<nav>
+    <a th:href="@{/sellers/create}">Create Seller</a>
+    <a th:href="@{/sellers}">Active Sellers</a>
+    <a th:href="@{/sellers(all=true)}">All Sellers</a>
+</nav>
+
+<table>
+    <thead>
+    <tr>
+        <th>Store</th>
+        <th>Contact</th>
+        <th>Email</th>
+        <th>Status</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="seller : ${sellers}">
+        <td th:text="${seller.storeName}"></td>
+        <td th:text="${seller.contactName}"></td>
+        <td th:text="${seller.email}"></td>
+        <td th:text="${seller.status}"></td>
+        <td>
+            <a th:href="@{/sellers/{id}(id=${seller.id})}">
+                View
+            </a>
+            <a th:href="@{/sellers/{id}/edit(id=${seller.id})}">
+                Edit
+            </a>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>

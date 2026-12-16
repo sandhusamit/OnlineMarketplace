@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Create Seller</title>
+    <link rel="stylesheet" th:href="@{/css/sellers.css}">
+</head>
+<body>
+
+<h1>Create Seller</h1>
+
+<p class="error" th:text="${businessError}"></p>
+
+<form th:action="@{/sellers/create}"
+      th:object="${form}" method="post">
+
+    <label>User ID</label>
+    <input th:field="*{userId}">
+
+    <label>Store Name</label>
+    <input th:field="*{storeName}" required>
+    <p class="error" th:errors="*{storeName}"></p>
+
+    <label>Contact Name</label>
+    <input th:field="*{contactName}" required>
+    <p class="error" th:errors="*{contactName}"></p>
+
+    <label>Email</label>
+    <input type="email" th:field="*{email}" required>
+    <p class="error" th:errors="*{email}"></p>
+
+    <label>Phone</label>
+    <input th:field="*{phone}">
+
+    <label>Description</label>
+    <textarea th:field="*{description}"></textarea>
+    <p class="error" th:errors="*{description}"></p>
+
+    <label>Location</label>
+    <input th:field="*{location}">
+
+    <button type="submit">Create Seller</button>
+</form>
+
+<a th:href="@{/sellers}">Cancel</a>
+
+</body>
+</html>

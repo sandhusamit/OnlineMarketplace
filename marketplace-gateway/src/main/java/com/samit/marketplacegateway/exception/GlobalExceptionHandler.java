@@ -1,6 +1,6 @@
-package com.samit.marketplaceservice.exception;
+package com.samit.marketplacegateway.exception;
 
-import com.samit.marketplaceservice.dto.ApiErrorResponse;
+import com.samit.marketplacegateway.dto.ApiErrorResponse;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

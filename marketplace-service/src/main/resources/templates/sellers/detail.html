@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Seller Details</title>
+    <link rel="stylesheet" th:href="@{/css/sellers.css}">
+</head>
+<body>
+
+<h1 th:text="${seller.storeName}"></h1>
+
+<p>Contact: <span th:text="${seller.contactName}"></span></p>
+<p>Email: <span th:text="${seller.email}"></span></p>
+<p>Phone: <span th:text="${seller.phone}"></span></p>
+<p>Location: <span th:text="${seller.location}"></span></p>
+<p>Description: <span th:text="${seller.description}"></span></p>
+<p>Status: <span th:text="${seller.status}"></span></p>
+
+<a th:href="@{/sellers/{id}/edit(id=${seller.id})}">Edit</a>
+
+<form method="post"
+      th:action="@{/sellers/{id}/deactivate(id=${seller.id})}">
+    <button type="submit">Deactivate</button>
+</form>
+
+<form method="post"
+      th:action="@{/sellers/{id}/delete(id=${seller.id})}"
+      onsubmit="return confirm('Delete this seller?')">
+    <button class="danger" type="submit">Delete</button>
+</form>
+
+<a th:href="@{/sellers}">Back to sellers</a>
+
+</body>
+</html>
