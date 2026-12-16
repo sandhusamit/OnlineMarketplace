@@ -1,9 +1,81 @@
-﻿<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Marketplace</title><style>body{font:16px system-ui;max-width:900px;margin:35px auto;padding:16px}nav{display:flex;gap:18px;flex-wrap:wrap}label{display:block;margin:12px 0}input,select,button{padding:8px}td,th{padding:10px;text-align:left}table{border-collapse:collapse}tr{border-bottom:1px solid #ddd}</style><link rel="stylesheet" href="/css/marketplace.css"></head><body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav><nav><a href="/products">Catalogue</a><a href="/profile">Profile</a><a href="/checkout">Checkout</a><a href="/orders">Orders</a><a href="/admin">Admin</a><a href="/register/customer">Register</a><a href="/login">Login</a><a href="/logout">Logout</a></nav><h1>Order details</h1><p th:text="${order.id}"></p><p>Status: <strong th:text="${order.status}"></strong></p><p>Shipping: <span th:text="${order.shippingAddress}"></span></p><table><tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr><tr th:each="i:${order.items}"><td th:text="${i.name}"></td><td th:text="${i.quantity}"></td><td th:text="${i.unitPrice}"></td><td th:text="${i.lineTotal}"></td></tr></table><p>Total: <strong th:text="${order.total}"></strong></p><form th:if="${order.status == 'PLACED'}" method="post" th:action="@{/orders/{id}/cancel(id=${order.id})}"><button>Cancel order</button></form><form th:if="${admin and (order.status == 'PLACED' or order.status == 'PROCESSING' or order.status == 'SHIPPED')}" method="post" th:action="@{/orders/{id}/status(id=${order.id})}"><button name="status" th:value="${order.status == 'PLACED' ? 'PROCESSING' : (order.status == 'PROCESSING' ? 'SHIPPED' : 'DELIVERED')}" th:text="${order.status == 'PLACED' ? 'Process' : (order.status == 'PROCESSING' ? 'Ship' : 'Deliver')}"></button></form></body></html>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Order details')}"></head>
+  <body>
+    <div class="app-shell">
+      <header th:replace="~{fragments/layout :: header}"></header>
+
+      <main class="container page">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/orders" th:text="${admin ? 'All orders' : 'Your orders'}">Orders</a> ›
+          <span th:text="${@ui.shortId(order.id)}"></span>
+        </nav>
+        <div class="page-header">
+          <h1 class="page-title">
+            Order <span class="order-id" th:text="${@ui.shortId(order.id)}"></span>
+            <span th:replace="~{fragments/layout :: badge(${order.status})}"></span>
+          </h1>
+        </div>
+
+        <div class="two-col">
+          <div class="card table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th class="num">Qty</th>
+                  <th class="num">Unit price</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="i : ${order.items}">
+                  <td><a th:href="@{/products/{id}(id=${i.productId})}" th:text="${i.name}"></a></td>
+                  <td class="num" th:text="${i.quantity}"></td>
+                  <td class="num" th:text="${@ui.price(i.unitPrice)}"></td>
+                  <td class="num" th:text="${@ui.price(i.lineTotal)}"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="card summary">
+            <h2>Summary</h2>
+            <dl>
+              <dt>Placed</dt>
+              <dd th:text="${@ui.date(order.createdAt)}"></dd>
+              <dt>Ship to</dt>
+              <dd th:text="${order.shippingAddress}"></dd>
+              <dt class="summary-total">Total</dt>
+              <dd class="summary-total" th:text="${@ui.price(order.total)}"></dd>
+            </dl>
+
+            <form
+              th:if="${admin and (order.status == 'PLACED' or order.status == 'PROCESSING' or order.status == 'SHIPPED')}"
+              method="post"
+              th:action="@{/orders/{id}/status(id=${order.id})}"
+            >
+              <button
+                type="submit"
+                class="btn btn-primary btn-block"
+                name="status"
+                th:value="${order.status == 'PLACED' ? 'PROCESSING' : (order.status == 'PROCESSING' ? 'SHIPPED' : 'DELIVERED')}"
+                th:text="${order.status == 'PLACED' ? 'Start processing' : (order.status == 'PROCESSING' ? 'Mark as shipped' : 'Mark as delivered')}"
+              ></button>
+            </form>
+            <form
+              th:if="${order.status == 'PLACED'}"
+              method="post"
+              th:action="@{/orders/{id}/cancel(id=${order.id})}"
+              onsubmit="return confirm('Cancel this order?')"
+            >
+              <button type="submit" class="btn btn-danger-outline btn-block">Cancel order</button>
+            </form>
+          </aside>
+        </div>
+      </main>
+
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
+</html>

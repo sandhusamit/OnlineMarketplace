@@ -56,7 +56,7 @@ export default function Checkout() {
     const { user } = useAuth();
     const { removeFromCart } = useShop();
     const { lines, estimate, hasProblems, loading: cartLoading, reload } = useLiveCart();
-    const { data: customer, loading } = useAsync(() => customersApi.get(user.customerId), [user.customerId]);
+    const { data: customer, loading } = useAsync(() => customersApi.get(user.customerId ?? user.id), [user.customerId, user.id]);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
 

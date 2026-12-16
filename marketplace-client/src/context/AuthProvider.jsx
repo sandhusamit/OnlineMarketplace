@@ -32,6 +32,22 @@ export default function AuthProvider({ children }) {
 
     const logout = useCallback(() => persist(null), [persist]);
 
+    // Accepts a JWT issued by the server-rendered sign-in pages.
+    const signInWithToken = useCallback(
+        async (token) => {
+            localStorage.setItem(TOKEN_STORAGE_KEY, token);
+            try {
+                const me = await authApi.me();
+                persist({ token, user: me });
+                return me;
+            } catch (err) {
+                persist(null);
+                throw err;
+            }
+        },
+        [persist],
+    );
+
     // Re-validate a stored session on load; an expired token signs the user out.
     useEffect(() => {
         if (!localStorage.getItem(TOKEN_STORAGE_KEY)) return;
@@ -54,19 +70,10 @@ export default function AuthProvider({ children }) {
             user,
             isAuthenticated: Boolean(user),
             hasRole: (...roles) => Boolean(user && roles.includes(user.role)),
-            login: async (credentials) => {
-                const session = await authApi.login(credentials);
-                persist(session);
-                return session.user;
-            },
-            register: async (payload) => {
-                const session = await authApi.register(payload);
-                persist(session);
-                return session.user;
-            },
+            signInWithToken,
             logout,
         }),
-        [user, persist, logout],
+        [user, logout, signInWithToken],
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

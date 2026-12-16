@@ -24,7 +24,7 @@ export default function Stores() {
                             <p className="muted small">{s.location || "Canada"} · Since {formatDate(s.createdAt)}</p>
                             <p className="store-card-desc">{s.description}</p>
                             <p className="small">
-                                <strong>{s.activeListings}</strong> listings · <strong>{s.itemsSold}</strong> sold
+                                <strong>{s.activeListings}</strong> listings{s.itemsSold !== undefined && <> · <strong>{s.itemsSold}</strong> sold</>}
                             </p>
                         </Link>
                     ))}

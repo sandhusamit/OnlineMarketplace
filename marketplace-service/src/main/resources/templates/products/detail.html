@@ -1,9 +1,74 @@
-﻿<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav><h1 th:text="${product.name}"></h1><p th:text="${product.description}"></p><p th:text="${product.price}"></p><p th:text="${product.quantity}"></p><p th:text="${product.status}"></p><a href="/products">Catalogue</a></body></html>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head(${product.name})}"></head>
+  <body>
+    <div
+      class="app-shell"
+      th:with="role=${currentUser != null ? currentUser.role.name() : null},
+               available=${product.quantity > 0 and product.status == 'ACTIVE'},
+               shop=${@ui.shopUrl()}"
+    >
+      <header th:replace="~{fragments/layout :: header}"></header>
+
+      <main class="container page">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/products">Market</a> ›
+          <a th:href="@{/products(category=${product.category})}" th:text="${@ui.categoryLabel(product.category)}"></a> ›
+          <span th:text="${product.name}"></span>
+        </nav>
+
+        <div class="product-detail">
+          <div class="product-gallery">
+            <th:block th:replace="~{fragments/layout :: productImage(${product}, 'lg')}"></th:block>
+          </div>
+
+          <div>
+            <span class="eyebrow" th:text="${@ui.categoryLabel(product.category)}"></span>
+            <h1 class="product-title" th:text="${product.name}"></h1>
+
+            <dl class="spec-list">
+              <dt>Condition</dt>
+              <dd th:text="${@ui.conditionLabel(product.condition)}"></dd>
+              <dt>Status</dt>
+              <dd><span th:replace="~{fragments/layout :: badge(${product.status})}"></span></dd>
+              <dt>Available</dt>
+              <dd th:text="${product.quantity == 0 ? 'Sold out' : product.quantity + ' in stock'}"></dd>
+              <dt>Listed</dt>
+              <dd th:text="${@ui.date(product.createdAt)}"></dd>
+            </dl>
+
+            <div class="purchase-panel">
+              <p class="price-big" th:text="${@ui.price(product.price)}"></p>
+              <div class="stock-note low" th:if="${product.quantity > 0 and product.quantity <= 3}" th:text="'Only ' + ${product.quantity} + ' left'"></div>
+
+              <div class="purchase-actions">
+                <a
+                  th:if="${available and (role == null or role == 'CUSTOMER')}"
+                  th:href="@{/checkout(productId=${product.id})}"
+                  class="btn btn-primary btn-lg btn-block"
+                  th:text="${role == null ? 'Sign in to buy' : 'Buy it now'}"
+                >Buy it now</a>
+                <a th:if="${role == 'ADMIN'}" href="/admin/products" class="btn btn-secondary btn-lg btn-block">Manage listings</a>
+                <a th:if="${role == 'SELLER'}" th:href="${shop + '/seller'}" class="btn btn-secondary btn-lg btn-block">Open Seller Studio</a>
+                <p class="muted" th:unless="${available}">This item isn't available to buy right now.</p>
+              </div>
+
+              <ul class="trust-list">
+                <li th:text="${product.price >= 100 ? '✓ Ships free' : '✓ Free shipping on orders over $100'}"></li>
+                <li>✓ Sold by an independent Canadian seller</li>
+                <li>✓ Cancel any time before it ships</li>
+              </ul>
+            </div>
+
+            <section class="section" th:if="${!#strings.isEmpty(product.description)}">
+              <div class="section-header"><h2>About this item</h2></div>
+              <p class="description" th:text="${product.description}"></p>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
+</html>

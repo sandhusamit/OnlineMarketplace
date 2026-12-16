@@ -1,9 +1,55 @@
-﻿<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Marketplace</title><style>body{font:16px system-ui;max-width:900px;margin:35px auto;padding:16px}nav{display:flex;gap:18px;flex-wrap:wrap}label{display:block;margin:12px 0}input,select,button{padding:8px}td,th{padding:10px;text-align:left}table{border-collapse:collapse}tr{border-bottom:1px solid #ddd}</style><link rel="stylesheet" href="/css/marketplace.css"></head><body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav><nav><a href="/products">Catalogue</a><a href="/profile">Profile</a><a href="/checkout">Checkout</a><a href="/orders">Orders</a><a href="/admin">Admin</a><a href="/register/customer">Register</a><a href="/login">Login</a><a href="/logout">Logout</a></nav><h1>Order history</h1><p th:if="${orders.isEmpty()}">No orders.</p><table><tr><th>Order</th><th>Total</th><th>Status</th></tr><tr th:each="o:${orders}"><td><a th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.id}"></a></td><td th:text="${o.total}"></td><td th:text="${o.status}"></td></tr></table></body></html>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Orders')}"></head>
+  <body>
+    <div class="app-shell" th:with="admin=${currentUser != null and currentUser.role.name() == 'ADMIN'}">
+      <header th:replace="~{fragments/layout :: header}"></header>
+
+      <main class="container page">
+        <nav class="breadcrumbs" aria-label="Breadcrumb" th:if="${admin}">
+          <a href="/admin">Admin console</a> › <span>Orders</span>
+        </nav>
+        <div class="page-header">
+          <div>
+            <span class="eyebrow" th:text="${admin ? 'Admin console' : 'Your account'}">Your account</span>
+            <h1 class="page-title" th:text="${admin ? 'All orders' : 'Your orders'}">Your orders</h1>
+          </div>
+        </div>
+
+        <div class="card table-wrap" th:unless="${orders.isEmpty()}">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Placed</th>
+                <th>Items</th>
+                <th class="num">Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="o : ${orders}">
+                <td><a class="order-id" th:href="@{/orders/{id}(id=${o.id})}" th:text="${@ui.shortId(o.id)}"></a></td>
+                <td th:text="${@ui.date(o.createdAt)}"></td>
+                <td th:text="${o.items.size() == 1 ? o.items[0].name : o.items[0].name + ' + ' + (o.items.size() - 1) + ' more'}"></td>
+                <td class="num" th:text="${@ui.price(o.total)}"></td>
+                <td><span th:replace="~{fragments/layout :: badge(${o.status})}"></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" th:if="${orders.isEmpty()}">
+          <div class="empty-icon" aria-hidden="true">📦</div>
+          <h3>No orders yet</h3>
+          <div class="empty-body" th:unless="${admin}">
+            <p>When you buy something, it'll show up here.</p>
+            <a href="/products" class="btn btn-primary">Start shopping</a>
+          </div>
+        </div>
+      </main>
+
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
+</html>

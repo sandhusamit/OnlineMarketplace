@@ -4,10 +4,9 @@ import { mockAdapter } from "./mock/mockAdapter.js";
 export const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
 
-// Until the marketplace endpoints exist in the gateway, the client talks to an
-// in-browser mock that implements the same REST contract. Set
-// VITE_USE_MOCK_API=false to send every request to the real gateway.
-export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== "false";
+// Requests go to the real gateway by default. Set VITE_USE_MOCK_API=true to use
+// the in-browser mock (same REST contract, demo data) when no backend is running.
+export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API === "true";
 
 export const TOKEN_STORAGE_KEY = "marketplace.token";
 

@@ -12,8 +12,14 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
 import org.springframework.security.oauth2.server.resource.authentication.*;
-import org.springframework.security.config.Customizer;
+import org.springframework.security.web.server.DefaultServerRedirectStrategy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.server.savedrequest.WebSessionServerRequestCache;
+import org.springframework.security.web.server.authentication.ServerAuthenticationFailureHandler;
+import org.springframework.security.web.server.authentication.ServerAuthenticationSuccessHandler;
 import com.samit.marketplaceservice.repository.UserRepository;
+import com.samit.marketplaceservice.service.AuthService;
+import java.net.URI;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.ReactiveUserDetailsService;
 
@@ -73,7 +79,9 @@ public class SecurityConfig {
     public SecurityWebFilterChain webSecurity(
             ServerHttpSecurity http,
             ReactiveUserDetailsService users,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            AuthService authService,
+            ClientHandoff handoff) {
 
         var manager =
                 new UserDetailsRepositoryReactiveAuthenticationManager(users);
@@ -83,8 +91,8 @@ public class SecurityConfig {
         return http
                 .authenticationManager(manager)
                 .authorizeExchange(auth -> auth
-                        .pathMatchers("/css/**").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/register/customer").permitAll()
+                        .pathMatchers("/css/**", "/favicon.svg").permitAll()
+                        .pathMatchers("/", "/login", "/logout", "/register", "/register/**", "/denied").permitAll()
                         .pathMatchers("/admin", "/customers").hasRole("ADMIN")
                         .pathMatchers("/profile", "/checkout").hasRole("CUSTOMER")
                         .pathMatchers("/customers/**", "/orders", "/orders/**").hasAnyRole("CUSTOMER", "ADMIN")
@@ -94,8 +102,57 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
                         .anyExchange().authenticated()
                 )
-                .formLogin(Customizer.withDefaults())
+                // Login, register and logout pages are Thymeleaf views (AuthViewController).
+                .formLogin(form -> form
+                        .loginPage("/login")
+                        .authenticationSuccessHandler(loginSuccess(authService, handoff))
+                        .authenticationFailureHandler(loginFailure(handoff)))
+                // Signed-in users opening a page their role can't use get the styled 403 page.
+                .exceptionHandling(errors -> errors.accessDeniedHandler((exchange, denied) ->
+                        new DefaultServerRedirectStrategy().sendRedirect(exchange, URI.create("/denied"))))
                 .build();
+    }
+
+    /**
+     * Sign-ins started from the React client get a JWT and are sent back to it;
+     * everyone else continues to the page they asked for, or their role's home
+     * page (the same landing pages the React client uses).
+     */
+    private static ServerAuthenticationSuccessHandler loginSuccess(
+            AuthService authService, ClientHandoff handoff) {
+
+        var requestCache = new WebSessionServerRequestCache();
+        var redirects = new DefaultServerRedirectStrategy();
+
+        return (webFilterExchange, authentication) -> webFilterExchange.getExchange()
+                .getFormData()
+                .flatMap(form -> handoff.isReact(form.getFirst(ClientHandoff.CLIENT_PARAM))
+                        ? authService.sessionForEmail(authentication.getName())
+                                .flatMap(session -> redirects.sendRedirect(
+                                        webFilterExchange.getExchange(),
+                                        URI.create(handoff.callbackUrl(session.token()))))
+                        : requestCache.getRedirectUri(webFilterExchange.getExchange())
+                                .defaultIfEmpty(URI.create(homeFor(authentication)))
+                                .flatMap(uri -> redirects.sendRedirect(webFilterExchange.getExchange(), uri)));
+    }
+
+    private static String homeFor(Authentication authentication) {
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        return admin ? "/admin" : "/products";
+    }
+
+    private static ServerAuthenticationFailureHandler loginFailure(ClientHandoff handoff) {
+
+        var redirects = new DefaultServerRedirectStrategy();
+
+        return (webFilterExchange, exception) -> webFilterExchange.getExchange()
+                .getFormData()
+                .flatMap(form -> redirects.sendRedirect(
+                        webFilterExchange.getExchange(),
+                        URI.create(handoff.isReact(form.getFirst(ClientHandoff.CLIENT_PARAM))
+                                ? "/login?error&client=" + ClientHandoff.REACT
+                                : "/login?error")));
     }
 
     @Bean

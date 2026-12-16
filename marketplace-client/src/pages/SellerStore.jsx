@@ -39,7 +39,8 @@ export default function SellerStore() {
                         {s.storeName} {s.status !== "ACTIVE" && <StatusBadge status={s.status} />}
                     </h1>
                     <p className="muted">
-                        {s.location || "Canada"} · Member since {formatDate(s.createdAt)} · {s.itemsSold} items sold
+                        {s.location || "Canada"} · Member since {formatDate(s.createdAt)}
+                        {s.itemsSold !== undefined && ` · ${s.itemsSold} items sold`}
                     </p>
                     {s.description && <p>{s.description}</p>}
                 </div>

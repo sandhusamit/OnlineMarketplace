@@ -39,8 +39,8 @@ export const PRODUCT_STATUSES = ["ACTIVE", "INACTIVE", "DISCONTINUED"];
 export const SELLER_STATUSES = ["ACTIVE", "SUSPENDED"];
 
 export const ORDER_STATUSES = [
-    "PENDING",
-    "CONFIRMED",
+    "PLACED",
+    "PROCESSING",
     "SHIPPED",
     "DELIVERED",
     "CANCELLED",
@@ -49,15 +49,15 @@ export const ORDER_STATUSES = [
 // Valid order-status transitions (US07-WP01). The server is the authority;
 // the client only uses this table to decide which buttons to show.
 export const ORDER_TRANSITIONS = {
-    PENDING: ["CONFIRMED", "CANCELLED"],
-    CONFIRMED: ["SHIPPED", "CANCELLED"],
+    PLACED: ["PROCESSING", "CANCELLED"],
+    PROCESSING: ["SHIPPED"],
     SHIPPED: ["DELIVERED"],
     DELIVERED: [],
     CANCELLED: [],
 };
 
-// Customers may cancel their own order until it ships (US06-WP01).
-export const CUSTOMER_CANCELLABLE = ["PENDING", "CONFIRMED"];
+// The service only cancels orders that haven't started processing (US06-WP01).
+export const CUSTOMER_CANCELLABLE = ["PLACED"];
 
 export const SORT_OPTIONS = [
     { id: "newest", label: "Newly listed" },

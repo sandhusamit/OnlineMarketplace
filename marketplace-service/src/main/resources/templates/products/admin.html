@@ -1,9 +1,208 @@
-﻿<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav><h1>Manage products</h1><p th:if="${error}" th:text="${error}"></p><h2>Create</h2><form method="post" th:action="@{/admin/products/save}"><label>sellerId<input name="sellerId" /></label><label>name<input name="name" /></label><label>category<input name="category" /></label><label>condition<input name="condition" /></label><label>price<input name="price" /></label><label>quantity<input name="quantity" /></label><label>description<input name="description" /></label><label>imageUrl<input name="imageUrl" /></label><button>Save</button></form><section th:each="p:${products}"><h2 th:text="${p.name}"></h2><form method="post" th:action="@{/admin/products/save}"><input type="hidden" name="id" th:value="${p.id}"><label>sellerId<input name="sellerId" th:value="${p.sellerId}" /></label><label>name<input name="name" th:value="${p.name}" /></label><label>category<input name="category" th:value="${p.category}" /></label><label>condition<input name="condition" th:value="${p.condition}" /></label><label>price<input name="price" th:value="${p.price}" /></label><label>quantity<input name="quantity" th:value="${p.quantity}" /></label><label>description<input name="description" th:value="${p.description}" /></label><label>imageUrl<input name="imageUrl" th:value="${p.imageUrl}" /></label><button>Save</button></form><form method="post" th:action="@{/admin/products/{id}/status(id=${p.id})}"><select name="status"><option>ACTIVE</option><option>INACTIVE</option><option>DISCONTINUED</option></select><button>Change status</button></form><form method="post" th:action="@{/admin/products/{id}/delete(id=${p.id})}"><button>Delete</button></form></section></body></html>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Manage listings')}"></head>
+  <body>
+    <div class="app-shell">
+      <header th:replace="~{fragments/layout :: header}"></header>
+
+      <main class="container page">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/admin">Admin console</a> › <span>Listings</span>
+        </nav>
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">Admin console</span>
+            <h1 class="page-title">Listings</h1>
+          </div>
+          <a href="#new-listing" class="btn btn-primary">+ Add a listing</a>
+        </div>
+
+        <div class="alert alert-error banner" role="alert" th:if="${error}">
+          <strong>Couldn't save the listing.</strong> <span th:text="${error}"></span>
+        </div>
+
+        <div class="card table-wrap" th:unless="${products.isEmpty()}">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Listing</th>
+                <th>Seller</th>
+                <th class="num">Price</th>
+                <th class="num">Qty</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <th:block th:each="p : ${products}">
+                <tr>
+                  <td>
+                    <div class="listing-cell">
+                      <th:block th:replace="~{fragments/layout :: productImage(${p}, 'xs')}"></th:block>
+                      <div>
+                        <a th:href="@{/products/{id}(id=${p.id})}" th:text="${p.name}"></a>
+                        <div class="muted small" th:text="${@ui.categoryLabel(p.category) + ' · ' + @ui.conditionLabel(p.condition)}"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><a class="mono small" th:href="@{/sellers/{id}(id=${p.sellerId})}" th:text="${@ui.shortId(p.sellerId)}"></a></td>
+                  <td class="num" th:text="${@ui.price(p.price)}"></td>
+                  <td class="num" th:text="${p.quantity}"></td>
+                  <td><span th:replace="~{fragments/layout :: badge(${p.status})}"></span></td>
+                  <td>
+                    <div class="actions">
+                      <form class="inline-form" method="post" th:action="@{/admin/products/{id}/status(id=${p.id})}">
+                        <label class="sr-only" th:for="'status-' + ${p.id}">Status</label>
+                        <select name="status" th:id="'status-' + ${p.id}">
+                          <option
+                            th:each="s : ${@ui.productStatuses()}"
+                            th:value="${s}"
+                            th:text="${@ui.label(s)}"
+                            th:selected="${s == p.status}"
+                          ></option>
+                        </select>
+                        <button type="submit" class="btn btn-secondary btn-xs">Set</button>
+                      </form>
+                      <form
+                        class="inline-form"
+                        method="post"
+                        th:action="@{/admin/products/{id}/delete(id=${p.id})}"
+                        onsubmit="return confirm('Delete this listing? This can\'t be undone.')"
+                      >
+                        <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="6" class="row-editor-cell">
+                    <details class="row-editor">
+                      <summary>Edit details</summary>
+                      <form class="form" method="post" th:action="@{/admin/products/save}">
+                        <input type="hidden" name="id" th:value="${p.id}" />
+                        <input type="hidden" name="status" th:value="${p.status}" />
+                        <div class="form-row">
+                          <div class="field">
+                            <label th:for="'name-' + ${p.id}">Title</label>
+                            <input th:id="'name-' + ${p.id}" name="name" th:value="${p.name}" required />
+                          </div>
+                          <div class="field">
+                            <label th:for="'seller-' + ${p.id}">Seller ID</label>
+                            <input th:id="'seller-' + ${p.id}" name="sellerId" th:value="${p.sellerId}" required />
+                          </div>
+                        </div>
+                        <div class="form-row">
+                          <div class="field">
+                            <label th:for="'category-' + ${p.id}">Category</label>
+                            <select th:id="'category-' + ${p.id}" name="category">
+                              <option
+                                th:each="c : ${@ui.categories()}"
+                                th:value="${c.id}"
+                                th:text="${c.label}"
+                                th:selected="${c.id == p.category}"
+                              ></option>
+                            </select>
+                          </div>
+                          <div class="field">
+                            <label th:for="'condition-' + ${p.id}">Condition</label>
+                            <select th:id="'condition-' + ${p.id}" name="condition">
+                              <option
+                                th:each="c : ${@ui.conditions()}"
+                                th:value="${c.id}"
+                                th:text="${c.label}"
+                                th:selected="${c.id == p.condition}"
+                              ></option>
+                            </select>
+                          </div>
+                          <div class="field">
+                            <label th:for="'price-' + ${p.id}">Price (CAD)</label>
+                            <input th:id="'price-' + ${p.id}" name="price" type="number" min="0.01" step="0.01" th:value="${p.price}" required />
+                          </div>
+                          <div class="field">
+                            <label th:for="'quantity-' + ${p.id}">Quantity</label>
+                            <input th:id="'quantity-' + ${p.id}" name="quantity" type="number" min="0" step="1" th:value="${p.quantity}" required />
+                          </div>
+                        </div>
+                        <div class="field">
+                          <label th:for="'image-' + ${p.id}">Image URL</label>
+                          <input th:id="'image-' + ${p.id}" name="imageUrl" type="url" th:value="${p.imageUrl}" />
+                        </div>
+                        <div class="field">
+                          <label th:for="'description-' + ${p.id}">Description</label>
+                          <textarea th:id="'description-' + ${p.id}" name="description" rows="3" th:text="${p.description}"></textarea>
+                        </div>
+                        <div class="button-row">
+                          <button type="submit" class="btn btn-primary">Save changes</button>
+                        </div>
+                      </form>
+                    </details>
+                  </td>
+                </tr>
+              </th:block>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" th:if="${products.isEmpty()}">
+          <div class="empty-icon" aria-hidden="true">🏷️</div>
+          <h3>No listings yet</h3>
+          <div class="empty-body"><p>Add the first one below.</p></div>
+        </div>
+
+        <section class="section card" id="new-listing">
+          <form class="form" method="post" th:action="@{/admin/products/save}">
+            <h2>Add a listing</h2>
+            <input type="hidden" name="status" value="ACTIVE" />
+            <div class="form-row">
+              <div class="field">
+                <label for="new-name">Title</label>
+                <input id="new-name" name="name" maxlength="120" required />
+              </div>
+              <div class="field">
+                <label for="new-seller">Seller ID</label>
+                <input id="new-seller" name="sellerId" required />
+                <span class="field-hint">Find it on the <a href="/sellers">stalls</a> page.</span>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="new-category">Category</label>
+                <select id="new-category" name="category" required>
+                  <option value="">Select a category</option>
+                  <option th:each="c : ${@ui.categories()}" th:value="${c.id}" th:text="${c.label}"></option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="new-condition">Condition</label>
+                <select id="new-condition" name="condition">
+                  <option th:each="c : ${@ui.conditions()}" th:value="${c.id}" th:text="${c.label}"></option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="new-price">Price (CAD)</label>
+                <input id="new-price" name="price" type="number" min="0.01" step="0.01" required />
+              </div>
+              <div class="field">
+                <label for="new-quantity">Quantity</label>
+                <input id="new-quantity" name="quantity" type="number" min="0" step="1" value="1" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="new-image">Image URL (optional)</label>
+              <input id="new-image" name="imageUrl" type="url" placeholder="https://…" />
+            </div>
+            <div class="field">
+              <label for="new-description">Description</label>
+              <textarea id="new-description" name="description" rows="4"></textarea>
+            </div>
+            <div class="button-row">
+              <button type="submit" class="btn btn-primary btn-lg">List it</button>
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
+</html>

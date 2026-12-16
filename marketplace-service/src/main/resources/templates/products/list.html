@@ -1,9 +1,93 @@
-﻿<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><title>Catalogue</title><link rel="stylesheet" href="/css/marketplace.css"></head><body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav><h1>Product catalogue</h1><form method="get"><input name="name" placeholder="Name"><input name="category" placeholder="Category"><input name="sellerId" placeholder="Seller ID"><button>Search</button></form><p th:if="${products.isEmpty()}">No products found.</p><ul><li th:each="p:${products}"><a th:href="@{/products/{id}(id=${p.id})}" th:text="${p.name}"></a> <span th:text="${p.price}"></span> <span th:text="${p.quantity > 0 ? 'In stock' : 'Out of stock'}"></span></li></ul></body></html>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('The market')}"></head>
+  <body>
+    <div class="app-shell">
+      <header th:replace="~{fragments/layout :: header}"></header>
+
+      <main class="container page">
+        <div class="results-header">
+          <div>
+            <span class="eyebrow">The market</span>
+            <h1
+              class="page-title"
+              th:text="${!#strings.isEmpty(searchQuery) ? 'Results for “' + searchQuery + '”'
+                        : (!#strings.isEmpty(activeCategory) ? @ui.categoryLabel(activeCategory) : 'Everything in the market')}"
+            >
+              Everything in the market
+            </h1>
+            <p class="muted" th:text="${#lists.size(products) == 1 ? '1 listing' : #lists.size(products) + ' listings'}"></p>
+          </div>
+
+          <form class="results-tools" method="get" action="/products">
+            <input type="hidden" name="q" th:if="${!#strings.isEmpty(searchQuery)}" th:value="${searchQuery}" />
+            <input type="hidden" name="category" th:if="${!#strings.isEmpty(activeCategory)}" th:value="${activeCategory}" />
+            <label class="inline-select">
+              Condition
+              <select name="condition" onchange="this.form.submit()">
+                <option value="">Any</option>
+                <option
+                  th:each="c : ${@ui.conditions()}"
+                  th:value="${c.id}"
+                  th:text="${c.label}"
+                  th:selected="${filters['condition'] == c.id}"
+                ></option>
+              </select>
+            </label>
+            <label class="inline-select">
+              Sort
+              <select name="sort" onchange="this.form.submit()">
+                <option value="" th:selected="${#strings.isEmpty(filters['sort'])}">Newly listed</option>
+                <option value="price_asc" th:selected="${filters['sort'] == 'price_asc'}">Price: lowest first</option>
+                <option value="price_desc" th:selected="${filters['sort'] == 'price_desc'}">Price: highest first</option>
+                <option value="name" th:selected="${filters['sort'] == 'name'}">Name: A–Z</option>
+              </select>
+            </label>
+            <label class="check">
+              <input type="checkbox" name="inStock" value="true" th:checked="${filters['inStock'] == 'true'}" onchange="this.form.submit()" />
+              In stock only
+            </label>
+            <noscript><button type="submit" class="btn btn-secondary btn-sm">Apply</button></noscript>
+          </form>
+        </div>
+
+        <div class="product-grid" th:unless="${products.isEmpty()}">
+          <article class="product-card product-card-grid" th:each="p : ${products}">
+            <div class="product-card-media">
+              <a th:href="@{/products/{id}(id=${p.id})}" class="product-card-image" tabindex="-1" aria-hidden="true">
+                <th:block th:replace="~{fragments/layout :: productImage(${p}, 'md')}"></th:block>
+              </a>
+              <span
+                th:class="'condition-sticker condition-' + ${#strings.toLowerCase(p.condition)}"
+                th:text="${@ui.conditionLabel(p.condition)}"
+              ></span>
+            </div>
+            <div class="product-card-body">
+              <div class="product-card-seller">
+                <a th:href="@{/products(category=${p.category})}" th:text="${@ui.categoryLabel(p.category)}"></a>
+              </div>
+              <a th:href="@{/products/{id}(id=${p.id})}" class="product-card-title" th:text="${p.name}"></a>
+              <div class="stock-note out" th:if="${p.quantity == 0}">Sold out</div>
+              <div class="stock-note low" th:if="${p.quantity > 0 and p.quantity <= 3}" th:text="'Only ' + ${p.quantity} + ' left'"></div>
+              <div class="product-card-footer">
+                <span class="product-card-price price-tag" th:text="${@ui.price(p.price)}"></span>
+                <span class="product-card-shipping" th:text="${p.price >= 100 ? 'Ships free' : '+ shipping'}"></span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="empty-state" th:if="${products.isEmpty()}">
+          <div class="empty-icon" aria-hidden="true">🔍</div>
+          <h3>Nothing on the shelves here</h3>
+          <div class="empty-body">
+            <p>Try a different search or browse another aisle.</p>
+            <a href="/products" class="btn btn-primary">See everything</a>
+          </div>
+        </div>
+      </main>
+
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
+</html>

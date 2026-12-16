@@ -1,42 +1,69 @@
-﻿<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <title>Seller Details</title>
-    <link rel="stylesheet" th:href="@{/css/sellers.css}">
-<link rel="stylesheet" href="/css/marketplace.css"></head>
-<body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head(${seller.storeName})}"></head>
+  <body>
+    <div class="app-shell">
+      <header th:replace="~{fragments/layout :: header}"></header>
 
-<h1 th:text="${seller.storeName}"></h1>
+      <main class="container page">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/admin">Admin console</a> › <a th:href="@{/sellers}">Stalls</a> ›
+          <span th:text="${seller.storeName}"></span>
+        </nav>
 
-<p>Contact: <span th:text="${seller.contactName}"></span></p>
-<p>Email: <span th:text="${seller.email}"></span></p>
-<p>Phone: <span th:text="${seller.phone}"></span></p>
-<p>Location: <span th:text="${seller.location}"></span></p>
-<p>Description: <span th:text="${seller.description}"></span></p>
-<p>Status: <span th:text="${seller.status}"></span></p>
+        <div class="store-header">
+          <span class="store-avatar xl" aria-hidden="true" th:text="${@ui.initial(seller.storeName)}"></span>
+          <div>
+            <span class="eyebrow">Stall</span>
+            <h1>
+              <span th:text="${seller.storeName}"></span>
+              <span th:replace="~{fragments/layout :: badge(${seller.status})}"></span>
+            </h1>
+            <p class="muted" th:if="${!#strings.isEmpty(seller.description)}" th:text="${seller.description}"></p>
+          </div>
+        </div>
 
-<a th:href="@{/sellers/{id}/edit(id=${seller.id})}">Edit</a>
+        <div class="two-col">
+          <div class="card">
+            <h2>Details</h2>
+            <dl class="spec-list">
+              <dt>Contact</dt>
+              <dd th:text="${seller.contactName}"></dd>
+              <dt>Email</dt>
+              <dd th:text="${seller.email}"></dd>
+              <dt>Phone</dt>
+              <dd th:text="${#strings.isEmpty(seller.phone) ? '—' : seller.phone}"></dd>
+              <dt>Location</dt>
+              <dd th:text="${#strings.isEmpty(seller.location) ? '—' : seller.location}"></dd>
+              <dt>Opened</dt>
+              <dd th:text="${@ui.date(seller.createdAt)}"></dd>
+              <dt>Seller ID</dt>
+              <dd class="mono" th:text="${seller.id}"></dd>
+            </dl>
+          </div>
 
-<form method="post"
-      th:action="@{/sellers/{id}/deactivate(id=${seller.id})}">
-    <button type="submit">Deactivate</button>
-</form>
+          <aside class="card stack">
+            <h2>Manage</h2>
+            <a th:href="@{/sellers/{id}/edit(id=${seller.id})}" class="btn btn-secondary btn-block">Edit details</a>
+            <form
+              method="post"
+              th:action="@{/sellers/{id}/deactivate(id=${seller.id})}"
+              th:unless="${seller.status.name() == 'INACTIVE'}"
+            >
+              <button type="submit" class="btn btn-outline btn-block">Deactivate stall</button>
+            </form>
+            <form
+              method="post"
+              th:action="@{/sellers/{id}/delete(id=${seller.id})}"
+              onsubmit="return confirm('Delete this stall? This can\'t be undone.')"
+            >
+              <button type="submit" class="btn btn-danger-outline btn-block">Delete stall</button>
+            </form>
+          </aside>
+        </div>
+      </main>
 
-<form method="post"
-      th:action="@{/sellers/{id}/delete(id=${seller.id})}"
-      onsubmit="return confirm('Delete this seller?')">
-    <button class="danger" type="submit">Delete</button>
-</form>
-
-<a th:href="@{/sellers}">Back to sellers</a>
-
-</body>
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
 </html>

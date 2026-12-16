@@ -1,48 +1,56 @@
-﻿<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <title>Edit Seller</title>
-    <link rel="stylesheet" th:href="@{/css/sellers.css}">
-<link rel="stylesheet" href="/css/marketplace.css"></head>
-<body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Edit stall')}"></head>
+  <body>
+    <div class="app-shell">
+      <header th:replace="~{fragments/layout :: header}"></header>
 
-<h1>Edit Seller</h1>
+      <main class="container page">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/admin">Admin console</a> › <a th:href="@{/sellers}">Stalls</a> ›
+          <a th:href="@{/sellers/{id}(id=${sellerId})}">Stall</a> › <span>Edit</span>
+        </nav>
+        <h1 class="page-title">Edit stall</h1>
 
-<p class="error" th:text="${businessError}"></p>
+        <form class="card form narrow" th:action="@{/sellers/{id}/edit(id=${sellerId})}" th:object="${form}" method="post">
+          <div class="alert alert-error" role="alert" th:if="${businessError}" th:text="${businessError}"></div>
 
-<form th:action="@{/sellers/{id}/edit(id=${sellerId})}"
-      th:object="${form}" method="post">
+          <div class="form-row">
+            <div class="field" th:classappend="${#fields.hasErrors('storeName')} ? 'has-error'">
+              <label for="storeName">Store name</label>
+              <input id="storeName" th:field="*{storeName}" maxlength="80" required />
+              <span class="field-error" th:errors="*{storeName}"></span>
+            </div>
+            <div class="field" th:classappend="${#fields.hasErrors('contactName')} ? 'has-error'">
+              <label for="contactName">Contact name</label>
+              <input id="contactName" th:field="*{contactName}" required />
+              <span class="field-error" th:errors="*{contactName}"></span>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="phone">Phone</label>
+              <input id="phone" type="tel" th:field="*{phone}" />
+            </div>
+            <div class="field">
+              <label for="location">Location</label>
+              <input id="location" th:field="*{location}" />
+            </div>
+          </div>
+          <div class="field" th:classappend="${#fields.hasErrors('description')} ? 'has-error'">
+            <label for="description">Description</label>
+            <textarea id="description" th:field="*{description}" rows="4" maxlength="1000"></textarea>
+            <span class="field-error" th:errors="*{description}"></span>
+          </div>
 
-    <label>Store Name</label>
-    <input th:field="*{storeName}" required>
-    <p class="error" th:errors="*{storeName}"></p>
+          <div class="button-row">
+            <button type="submit" class="btn btn-primary btn-lg">Save changes</button>
+            <a th:href="@{/sellers/{id}(id=${sellerId})}" class="btn btn-secondary btn-lg">Cancel</a>
+          </div>
+        </form>
+      </main>
 
-    <label>Contact Name</label>
-    <input th:field="*{contactName}" required>
-    <p class="error" th:errors="*{contactName}"></p>
-
-    <label>Phone</label>
-    <input th:field="*{phone}">
-
-    <label>Description</label>
-    <textarea th:field="*{description}"></textarea>
-    <p class="error" th:errors="*{description}"></p>
-
-    <label>Location</label>
-    <input th:field="*{location}">
-
-    <button type="submit">Save Changes</button>
-</form>
-
-<a th:href="@{/sellers/{id}(id=${sellerId})}">Cancel</a>
-
-</body>
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
 </html>

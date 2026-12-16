@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Create an account')}"></head>
+  <body>
+    <div class="app-shell" th:with="backUrl=${form.client != null ? @ui.shopUrl() : '/products'}">
+      <header th:replace="~{fragments/layout :: authHeader(${backUrl})}"></header>
+
+      <main class="container page auth-page">
+        <form class="card form auth-card" method="post" th:action="@{/register}" novalidate>
+          <h1>Create your account</h1>
+          <p class="muted">Already have one? <a th:href="${loginUrl}">Sign in</a></p>
+
+          <div class="alert alert-error" role="alert" th:if="${formError}">
+            <div><strong>Couldn't create your account</strong><div th:text="${formError}"></div></div>
+          </div>
+          <div class="alert alert-error" role="alert" th:if="${!#lists.isEmpty(fieldErrors)}">
+            <div>
+              <strong>Please fix the following</strong>
+              <ul class="field-list">
+                <li th:each="message : ${fieldErrors}" th:text="${message}"></li>
+              </ul>
+            </div>
+          </div>
+
+          <fieldset class="role-choice">
+            <legend>Account type</legend>
+            <label>
+              <input type="radio" name="role" value="CUSTOMER" th:checked="${form.role != 'SELLER'}" />
+              I want to shop
+              <span>Buy from independent sellers</span>
+            </label>
+            <label>
+              <input type="radio" name="role" value="SELLER" th:checked="${form.role == 'SELLER'}" />
+              I want to sell
+              <span>Open your own stall</span>
+            </label>
+          </fieldset>
+
+          <div class="field">
+            <label for="name">Full name</label>
+            <input id="name" name="name" th:value="${form.name}" autocomplete="name" required />
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" th:value="${form.email}" autocomplete="email" required />
+          </div>
+          <div class="field" id="store-field" th:hidden="${form.role != 'SELLER'}">
+            <label for="storeName">Store name</label>
+            <input id="storeName" name="storeName" maxlength="80" th:value="${form.storeName}" />
+            <span class="field-hint">Shown to buyers on your listings.</span>
+          </div>
+          <div class="field">
+            <label for="phone">Phone <span class="muted">(optional)</span></label>
+            <input id="phone" name="phone" type="tel" th:value="${form.phone}" autocomplete="tel" />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required />
+            <span class="field-hint">At least 8 characters.</span>
+          </div>
+
+          <input type="hidden" name="client" th:if="${form.client}" th:value="${form.client}" />
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Create account</button>
+        </form>
+      </main>
+    </div>
+
+    <script>
+      // Show the store name field only for sellers.
+      const storeField = document.getElementById("store-field");
+      const storeName = document.getElementById("storeName");
+      const sync = () => {
+        const seller = document.querySelector('input[name="role"]:checked')?.value === "SELLER";
+        storeField.hidden = !seller;
+        storeName.required = seller;
+      };
+      document.querySelectorAll('input[name="role"]').forEach((r) => r.addEventListener("change", sync));
+      sync();
+    </script>
+  </body>
+</html>

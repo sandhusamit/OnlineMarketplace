@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Used by ViewAdvice, /denied, and Spring Boot's error handler for HTML requests. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head(${status == 404 ? 'Not found' : (status == 403 ? 'Not available' : 'Something went wrong')})}"></head>
+  <body>
+    <div class="app-shell">
+      <header th:replace="~{fragments/layout :: header}"></header>
+
+      <main class="container page">
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true" th:text="${status == 404 ? '🧭' : (status == 403 ? '🔒' : '🧰')}">🧰</div>
+          <h3 th:text="${status == 404 ? 'We couldn''t find that' : (status == 403 ? 'This page isn''t available for your account' : 'Something went wrong')}">
+            Something went wrong
+          </h3>
+          <div class="empty-body">
+            <p th:if="${message != null}" th:text="${message}"></p>
+            <p th:if="${message == null and status == 404}">The page or item may have been removed, or the link is wrong.</p>
+            <p th:if="${message == null and status == 403}">Sign in with a different account to continue.</p>
+            <p th:if="${message == null and status != 404 and status != 403}">Please try again in a moment.</p>
+            <div class="button-row">
+              <a href="/products" class="btn btn-primary">Back to the market</a>
+              <a th:if="${status == 403}" href="/logout" class="btn btn-secondary">Switch account</a>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
+</html>

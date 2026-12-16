@@ -27,7 +27,7 @@ The AI must:
 | marketplace-client | React / Vite | 5173 | Browser UI |
 | mongodb | MongoDB 8.0 | 27017 internally | Persistent database |
 
-The browser calls the gateway, which discovers MS1 through Eureka. MS1 communicates with MongoDB. Docker Compose supplies internal networking, health checks, startup dependencies and named volumes. The root `compose.yaml` is the orchestration entry point.
+The browser calls the gateway, which discovers MS1 through Eureka. MS1 communicates with MongoDB. Docker Compose supplies internal networking, health checks, startup dependencies and named volumes. The root `compose.yaml` is the orchestration entry point. It runs three containers from two built images: `marketplace-backend` (discovery server, MS1 and MS2 together, built from `docker/backend.Dockerfile` and started in order by `docker/start-backend.sh`) and `marketplace-client`, plus the stock `mongo` image.
 
 ## 3. First-time setup
 
@@ -133,7 +133,7 @@ docker compose up -d --build --wait
 docker compose ps
 ```
 
-All five services must report healthy. The frontend must not start before its configured dependencies are healthy. Verify the actual application:
+All three containers (mongodb, marketplace-backend, marketplace-client) must report healthy. The backend container only reports healthy once all three of its apps are up. Verify the actual application:
 
 ```powershell
 Invoke-RestMethod http://localhost:8081/api/system/health
@@ -145,17 +145,14 @@ Expected: MS1 reports MongoDB UP; gateway reports marketplace-service UP; UI sho
 
 ## 8. During development
 
-React source is bind-mounted for Vite hot reload. For Java changes, rebuild the affected service; do not assume Java hot reload is configured.
+React source is bind-mounted for Vite hot reload. For Java changes, rebuild the backend image; do not assume Java hot reload is configured. Each app builds in its own stage, so only the app you changed is recompiled.
 
 ```powershell
-docker compose up -d --build --wait marketplace-service
-# Or rebuild the gateway:
-docker compose up -d --build --wait marketplace-gateway
+docker compose up -d --build --wait marketplace-backend
 # Recheck the entire stack:
 docker compose up -d --wait
 ```
-
-Use the relevant service name for other components. If frontend dependencies change, verify the node_modules volume contains the updated dependencies; consult the lead before replacing volumes. Run the tests appropriate to your issue; container builds use `-DskipTests` and therefore do not establish test success. For Maven tests, use the project's wrapper (`.\mvnw.cmd test` on Windows) with the required Java version and test database configuration, or an approved container-based test setup. Never run destructive tests against shared data.
+ If frontend dependencies change, verify the node_modules volume contains the updated dependencies; consult the lead before replacing volumes. Run the tests appropriate to your issue; container builds use `-DskipTests` and therefore do not establish test success. For Maven tests, use the project's wrapper (`.\mvnw.cmd test` on Windows) with the required Java version and test database configuration, or an approved container-based test setup. Never run destructive tests against shared data.
 
 Stop the environment when finished:
 
@@ -178,9 +175,9 @@ This preserves named volumes. Do not use `down -v` unless intentionally deleting
 | Compose configuration invalid | Run `docker compose config --quiet` and correct root YAML |
 
 ```powershell
-docker compose logs --tail 100 marketplace-service
-docker compose logs --tail 100 marketplace-gateway
-docker compose logs --tail 100 discovery-server
+docker compose logs --tail 100 marketplace-backend
+# Each backend line is prefixed with its app; filter to one, e.g.:
+docker compose logs --tail 300 marketplace-backend | Select-String '\[marketplace-service\]'
 docker compose logs --tail 100 mongodb
 docker compose logs --tail 100 marketplace-client
 ```
@@ -214,6 +211,6 @@ Before ending, ask your AI to summarize: assigned issue, current branch, latest 
 
 ## 12. Maintainer acceptance checklist
 
-The technical lead should verify a fresh clone of the containerization branch before merging WP06: all five containers healthy, UI connected, MS1 database health successful, React hot reload functional, and MongoDB data surviving `docker compose down` followed by startup. Use a distinct Compose project name for clean-clone testing and stop the original stack to avoid host-port conflicts. Do not require teammates to repeat the clean-clone test every day.
+The technical lead should verify a fresh clone of the containerization branch before merging WP06: all three containers healthy, UI connected, MS1 database health successful, React hot reload functional, and MongoDB data surviving `docker compose down` followed by startup. Use a distinct Compose project name for clean-clone testing and stop the original stack to avoid host-port conflicts. Do not require teammates to repeat the clean-clone test every day.
 
 This guide assumes the root Compose setup is merged into the selected integration branch. Confirm the actual branch mapping and any updated environment requirements with the technical lead. Clean-clone verification is a separate acceptance activity; this document does not certify that it has passed.

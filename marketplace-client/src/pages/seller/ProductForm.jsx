@@ -24,6 +24,7 @@ const EMPTY = {
 function ListingForm({ initial, isNew }) {
     const navigate = useNavigate();
     const toast = useToast();
+    const { user } = useAuth();
     const [form, setForm] = useState(initial);
     const [error, setError] = useState(null);
     const [saving, setSaving] = useState(false);
@@ -33,7 +34,13 @@ function ListingForm({ initial, isNew }) {
         e.preventDefault();
         setSaving(true);
         setError(null);
-        const payload = { ...form, price: form.price === "" ? "" : Number(form.price), quantity: form.quantity === "" ? "" : Number(form.quantity) };
+        const payload = {
+            ...form,
+            // The service requires the owning seller on create; on update it keeps the existing owner.
+            sellerId: isNew ? user.sellerId : initial.sellerId,
+            price: form.price === "" ? "" : Number(form.price),
+            quantity: form.quantity === "" ? "" : Number(form.quantity),
+        };
         try {
             const saved = isNew ? await productsApi.create(payload) : await productsApi.update(initial.id, payload);
             toast.success(isNew ? "Your listing is live!" : "Listing updated");

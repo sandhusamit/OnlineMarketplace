@@ -18,9 +18,12 @@ Or start the whole stack from the repository root with `docker compose up -d --b
 | Variable | Default | Meaning |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8080/api` | Gateway base URL |
-| `VITE_USE_MOCK_API` | `true` | `true` = in-browser mock API with demo data; `false` = real gateway |
+| `VITE_AUTH_BASE_URL` | `http://localhost:8081` | marketplace-service, which serves the sign-in and registration pages |
+| `VITE_USE_MOCK_API` | `false` | `false` = real gateway; `true` = in-browser mock API with demo data |
 
-The marketplace endpoints aren't in the gateway yet, so by default the client uses an in-browser mock ([src/api/mock/mockAdapter.js](src/api/mock/mockAdapter.js)). It's plugged into axios as an adapter, so page code makes exactly the same HTTP calls either way. Mock data persists in `localStorage`. **Reset demo data** in the footer restores the seed.
+By default the client calls the real gateway. Set `VITE_USE_MOCK_API=true` to use the in-browser mock instead ([src/api/mock/mockAdapter.js](src/api/mock/mockAdapter.js)), e.g. when no backend is running. It's plugged into axios as an adapter, so page code makes exactly the same HTTP calls either way. Mock data persists in `localStorage`. **Reset demo data** in the footer restores the seed.
+
+Sign-in and registration are server-rendered by marketplace-service (`/login`, `/register`). The client's `/login` and `/register` routes redirect there with `?client=react`, and the service sends the user back to `/auth/callback#token=…`. The mock API has no sign-in pages, so in mock mode you can browse but not sign in.
 
 The footer's **Backend status** always checks the real gateway (`GET /api/health`), even in mock mode.
 

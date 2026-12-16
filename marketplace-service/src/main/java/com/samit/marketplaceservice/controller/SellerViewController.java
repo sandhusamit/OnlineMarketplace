@@ -32,6 +32,7 @@ public class SellerViewController {
                 .collectList()
                 .map(sellers -> {
                     model.addAttribute("sellers", sellers);
+                    model.addAttribute("showAll", all);
                     return "sellers/list";
                 });
     }

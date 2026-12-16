@@ -1,9 +1,50 @@
-﻿<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Marketplace</title><style>body{font:16px system-ui;max-width:900px;margin:35px auto;padding:16px}nav{display:flex;gap:18px;flex-wrap:wrap}label{display:block;margin:12px 0}input,select,button{padding:8px}td,th{padding:10px;text-align:left}table{border-collapse:collapse}tr{border-bottom:1px solid #ddd}</style><link rel="stylesheet" href="/css/marketplace.css"></head><body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav><nav><a href="/products">Catalogue</a><a href="/profile">Profile</a><a href="/checkout">Checkout</a><a href="/orders">Orders</a><a href="/admin">Admin</a><a href="/register/customer">Register</a><a href="/login">Login</a><a href="/logout">Logout</a></nav><h1>Customers</h1><p th:if="${customers.isEmpty()}">No customers.</p><ul><li th:each="c:${customers}"><a th:href="@{/customers/{id}(id=${c.id})}" th:text="${c.name}"></a> <span th:text="${c.email}"></span></li></ul></body></html>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Customers')}"></head>
+  <body>
+    <div class="app-shell">
+      <header th:replace="~{fragments/layout :: header}"></header>
+
+      <main class="container page">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/admin">Admin console</a> › <span>Customers</span>
+        </nav>
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">Admin console</span>
+            <h1 class="page-title">Customers</h1>
+          </div>
+          <span class="muted" th:text="${#lists.size(customers) == 1 ? '1 customer' : #lists.size(customers) + ' customers'}"></span>
+        </div>
+
+        <div class="card table-wrap" th:unless="${customers.isEmpty()}">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Shipping address</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="c : ${customers}">
+                <td><a th:href="@{/customers/{id}(id=${c.id})}" th:text="${c.name}"></a></td>
+                <td th:text="${c.email}"></td>
+                <td th:text="${#strings.isEmpty(c.phone) ? '—' : c.phone}"></td>
+                <td th:text="${#strings.isEmpty(c.shippingAddress) ? '—' : c.shippingAddress}"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" th:if="${customers.isEmpty()}">
+          <div class="empty-icon" aria-hidden="true">🛍️</div>
+          <h3>No customers yet</h3>
+        </div>
+      </main>
+
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
+</html>

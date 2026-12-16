@@ -42,7 +42,7 @@ function Overview() {
                 <div className="stat card">
                     <span className="stat-label">Orders</span>
                     <span className="stat-value">{s.orders}</span>
-                    <span className="muted small">{s.ordersByStatus.PENDING} awaiting confirmation</span>
+                    <span className="muted small">{s.ordersByStatus.PLACED ?? 0} waiting to be processed</span>
                 </div>
                 <div className="stat card">
                     <span className="stat-label">Listings</span>

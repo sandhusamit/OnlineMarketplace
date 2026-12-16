@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Sign out')}"></head>
+  <body>
+    <div class="app-shell">
+      <header th:replace="~{fragments/layout :: authHeader('/products')}"></header>
+
+      <main class="container page auth-page">
+        <form class="card form auth-card" method="post" th:action="@{/logout}">
+          <h1>Sign out?</h1>
+          <p class="muted">You can sign back in any time.</p>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Sign out</button>
+          <a href="/products" class="btn btn-secondary btn-lg btn-block">Stay signed in</a>
+        </form>
+      </main>
+    </div>
+  </body>
+</html>

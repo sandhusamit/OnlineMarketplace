@@ -1,55 +1,70 @@
-﻿<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <title>Seller Management</title>
-    <link rel="stylesheet" th:href="@{/css/sellers.css}">
-<link rel="stylesheet" href="/css/marketplace.css"></head>
-<body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Stalls')}"></head>
+  <body>
+    <div class="app-shell">
+      <header th:replace="~{fragments/layout :: header}"></header>
 
-<h1>Seller Management</h1>
+      <main class="container page">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/admin">Admin console</a> › <span>Stalls</span>
+        </nav>
+        <div class="page-header">
+          <div>
+            <span class="eyebrow">Admin console</span>
+            <h1 class="page-title">Stalls</h1>
+          </div>
+          <a th:href="@{/sellers/create}" class="btn btn-primary">+ Add a stall</a>
+        </div>
 
-<nav>
-    <a th:href="@{/sellers/create}">Create Seller</a>
-    <a th:href="@{/sellers}">Active Sellers</a>
-    <a th:href="@{/sellers(all=true)}">All Sellers</a>
-</nav>
+        <nav class="tabs" aria-label="Filter stalls">
+          <a th:href="@{/sellers}" th:classappend="${!showAll} ? 'active'">Active</a>
+          <a th:href="@{/sellers(all=true)}" th:classappend="${showAll} ? 'active'">All stalls</a>
+        </nav>
 
-<table>
-    <thead>
-    <tr>
-        <th>Store</th>
-        <th>Contact</th>
-        <th>Email</th>
-        <th>Status</th>
-        <th>Actions</th>
-    </tr>
-    </thead>
+        <div class="card table-wrap" th:unless="${sellers.isEmpty()}">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Store</th>
+                <th>Contact</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="seller : ${sellers}">
+                <td>
+                  <div class="listing-cell">
+                    <span class="store-avatar" aria-hidden="true" th:text="${@ui.initial(seller.storeName)}"></span>
+                    <a th:href="@{/sellers/{id}(id=${seller.id})}" th:text="${seller.storeName}"></a>
+                  </div>
+                </td>
+                <td th:text="${seller.contactName}"></td>
+                <td th:text="${seller.email}"></td>
+                <td><span th:replace="~{fragments/layout :: badge(${seller.status})}"></span></td>
+                <td>
+                  <div class="actions">
+                    <a th:href="@{/sellers/{id}(id=${seller.id})}" class="btn btn-secondary btn-xs">View</a>
+                    <a th:href="@{/sellers/{id}/edit(id=${seller.id})}" class="btn btn-secondary btn-xs">Edit</a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-    <tbody>
-    <tr th:each="seller : ${sellers}">
-        <td th:text="${seller.storeName}"></td>
-        <td th:text="${seller.contactName}"></td>
-        <td th:text="${seller.email}"></td>
-        <td th:text="${seller.status}"></td>
-        <td>
-            <a th:href="@{/sellers/{id}(id=${seller.id})}">
-                View
-            </a>
-            <a th:href="@{/sellers/{id}/edit(id=${seller.id})}">
-                Edit
-            </a>
-        </td>
-    </tr>
-    </tbody>
-</table>
+        <div class="empty-state" th:if="${sellers.isEmpty()}">
+          <div class="empty-icon" aria-hidden="true">🏪</div>
+          <h3>No stalls here yet</h3>
+          <div class="empty-body">
+            <a th:href="@{/sellers/create}" class="btn btn-primary">Add a stall</a>
+          </div>
+        </div>
+      </main>
 
-</body>
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
 </html>

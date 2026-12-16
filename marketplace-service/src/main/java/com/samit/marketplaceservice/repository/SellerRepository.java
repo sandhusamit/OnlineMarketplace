@@ -10,5 +10,6 @@ public interface SellerRepository
         extends ReactiveMongoRepository<Seller, String> {
 
     Flux<Seller> findAllByStatus(SellerStatus status);
+
     Mono<Seller> findByUserId(String userId);
 }

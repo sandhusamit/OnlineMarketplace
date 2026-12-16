@@ -1,9 +1,60 @@
-﻿<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Marketplace</title><style>body{font:16px system-ui;max-width:900px;margin:35px auto;padding:16px}nav{display:flex;gap:18px;flex-wrap:wrap}label{display:block;margin:12px 0}input,select,button{padding:8px}td,th{padding:10px;text-align:left}table{border-collapse:collapse}tr{border-bottom:1px solid #ddd}</style><link rel="stylesheet" href="/css/marketplace.css"></head><body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav><nav><a href="/products">Catalogue</a><a href="/profile">Profile</a><a href="/checkout">Checkout</a><a href="/orders">Orders</a><a href="/admin">Admin</a><a href="/register/customer">Register</a><a href="/login">Login</a><a href="/logout">Logout</a></nav><h1>Checkout</h1><p th:if="${products.isEmpty()}">No available products.</p><form th:unless="${products.isEmpty()}" method="post" th:action="@{/checkout}"><label>Product <select name="productId"><option th:each="p:${products}" th:value="${p.id}" th:text="${p.name + ' - $' + p.price + ' (stock: ' + p.quantity + ')'}"></option></select></label><label>Quantity <input type="number" name="quantity" min="1" value="1" required></label><label>Shipping address <input name="shippingAddress" required></label><button>Place order</button></form><p>Final total is calculated by the server.</p></body></html>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Checkout')}"></head>
+  <body>
+    <div class="app-shell">
+      <header th:replace="~{fragments/layout :: header}"></header>
+
+      <main class="container page">
+        <h1 class="page-title">Checkout</h1>
+
+        <div class="empty-state" th:if="${products.isEmpty()}">
+          <div class="empty-icon" aria-hidden="true">🧺</div>
+          <h3>Nothing available to buy right now</h3>
+          <div class="empty-body">
+            <a href="/products" class="btn btn-primary">Browse the market</a>
+          </div>
+        </div>
+
+        <div class="two-col" th:unless="${products.isEmpty()}">
+          <form id="checkout" class="card form" method="post" th:action="@{/checkout}">
+            <h2>Your order</h2>
+            <div class="field">
+              <label for="productId">Item</label>
+              <select id="productId" name="productId">
+                <option
+                  th:each="p : ${products}"
+                  th:value="${p.id}"
+                  th:text="${p.name + ' — ' + @ui.price(p.price) + ' (' + p.quantity + ' in stock)'}"
+                  th:selected="${p.id == selectedProductId}"
+                ></option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="quantity">Quantity</label>
+              <input id="quantity" type="number" name="quantity" min="1" value="1" required />
+            </div>
+
+            <h2>Shipping</h2>
+            <div class="field">
+              <label for="shippingAddress">Shipping address</label>
+              <input id="shippingAddress" name="shippingAddress" required autocomplete="street-address" />
+            </div>
+          </form>
+
+          <aside class="card summary">
+            <h2>Summary</h2>
+            <p class="muted">Your final total, including any shipping, is calculated when you place the order.</p>
+            <ul class="trust-list">
+              <li>✓ Free shipping on orders over $100</li>
+              <li>✓ Cancel any time before it ships</li>
+            </ul>
+            <button type="submit" form="checkout" class="btn btn-primary btn-lg btn-block">Place order</button>
+          </aside>
+        </div>
+      </main>
+
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
+</html>

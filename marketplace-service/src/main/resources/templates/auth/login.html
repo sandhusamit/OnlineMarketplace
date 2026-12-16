@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Sign in')}"></head>
+  <body>
+    <div class="app-shell" th:with="backUrl=${client != null ? @ui.shopUrl() : '/products'}">
+      <header th:replace="~{fragments/layout :: authHeader(${backUrl})}"></header>
+
+      <main class="container page auth-page">
+        <form class="card form auth-card" method="post" th:action="@{/login}">
+          <h1>Welcome back</h1>
+          <p class="muted">New here? <a th:href="${registerUrl}">Create an account</a></p>
+
+          <div class="alert alert-error" role="alert" th:if="${error}">
+            <div><strong>Sign-in failed</strong><div>Incorrect email or password.</div></div>
+          </div>
+          <div class="alert alert-success" role="status" th:if="${registered}">Your account is ready. Sign in to continue.</div>
+          <div class="alert alert-success" role="status" th:if="${loggedOut}">You've been signed out.</div>
+
+          <div class="field">
+            <label for="username">Email</label>
+            <input id="username" name="username" type="email" autocomplete="email" required autofocus />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+          </div>
+
+          <input type="hidden" name="client" th:if="${client}" th:value="${client}" />
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Sign in</button>
+        </form>
+      </main>
+    </div>
+  </body>
+</html>

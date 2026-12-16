@@ -1,6 +1,6 @@
 services:
 
-  # 1. MongoDB
+  # 1. MongoDB (stock image)
   mongodb:
     image: mongo:8.0
     volumes:
@@ -13,58 +13,31 @@ services:
     ports:
       - "127.0.0.1:27018:27017"
 
-  # 2. Eureka Discovery Server
-  discovery-server:
-    image: marketplace-discovery:dev
-    build: ./discovery-server
+  # 2. Backend: Eureka discovery server, marketplace-service (MS1) and
+  #    marketplace-gateway (MS2) in one image and one container.
+  #    See docker/backend.Dockerfile and docker/start-backend.sh.
+  marketplace-backend:
+    image: marketplace-backend:dev
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    # The three apps shut down one after another (about 12s), longer than Docker's 10s default.
+    stop_grace_period: 30s
     ports:
-      - "8761:8761"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8761/"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
-  # 3. Marketplace Service (MS1)
-  marketplace-service:
-    image: marketplace-service:dev
-    build: ./marketplace-service
-    ports:
-      - "8081:8081"
+      - "8761:8761"   # Eureka dashboard
+      - "8081:8081"   # marketplace-service: Thymeleaf pages and sign-in
+      - "8080:8080"   # gateway: the API the React client calls
     environment:
-      EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
       MONGODB_URI: mongodb://mongodb:27017/online_marketplace
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      CORS_ALLOWED_ORIGIN: http://localhost:5173
+      CLIENT_URL: http://localhost:5173
     depends_on:
       mongodb:
         condition: service_healthy
-      discovery-server:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8081/api/system/health"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
 
-  # 4. Marketplace Gateway (MS2)
-  marketplace-gateway:
-    image: marketplace-gateway:dev
-    build: ./marketplace-gateway
-    ports:
-      - "8080:8080"
-    environment:
-      EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
-      CORS_ALLOWED_ORIGIN: http://localhost:5173
-    depends_on:
-      marketplace-service:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
-  # 5. React Frontend
+  # 3. React client (Vite dev server, its own image and container). The source is
+  #    mounted, so edits hot-reload without a rebuild.
   marketplace-client:
     image: marketplace-client:dev
     build: ./marketplace-client
@@ -72,13 +45,11 @@ services:
       - "5173:5173"
     environment:
       VITE_API_BASE_URL: http://localhost:8080/api
+      VITE_AUTH_BASE_URL: http://localhost:8081
       CHOKIDAR_USEPOLLING: "true"
     volumes:
       - ./marketplace-client:/app
       - client-node-modules:/app/node_modules
-    depends_on:
-      marketplace-gateway:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 5s

@@ -1,9 +1,64 @@
-﻿<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Marketplace</title><style>body{font:16px system-ui;max-width:900px;margin:35px auto;padding:16px}nav{display:flex;gap:18px;flex-wrap:wrap}label{display:block;margin:12px 0}input,select,button{padding:8px}td,th{padding:10px;text-align:left}table{border-collapse:collapse}tr{border-bottom:1px solid #ddd}</style><link rel="stylesheet" href="/css/marketplace.css"></head><body>
-<nav class="agora-nav">
-    <a class="agora-brand" href="/products">Agora</a>
-    <a href="/products">Marketplace</a>
-    <a href="/profile">My Profile</a>
-    <a href="/checkout">Checkout</a>
-    <a href="/orders">My Orders</a>
-    <a href="/admin">Administration</a>
-</nav><nav><a href="/products">Catalogue</a><a href="/profile">Profile</a><a href="/checkout">Checkout</a><a href="/orders">Orders</a><a href="/admin">Admin</a><a href="/register/customer">Register</a><a href="/login">Login</a><a href="/logout">Logout</a></nav><h1>Customer profile</h1><form method="post" th:action="@{/customers/{id}(id=${customer.id})}"><label>Name <input name="name" required th:value="${customer.name}"></label><label>Email <input type="email" name="email" required th:value="${customer.email}"></label><label>Phone <input name="phone" th:value="${customer.phone}"></label><label>Shipping address <input name="shippingAddress" th:value="${customer.shippingAddress}"></label><button>Save</button></form><p>If you change your login email, sign out and sign in again.</p></body></html>
+﻿<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head('Account')}"></head>
+  <body>
+    <div class="app-shell" th:with="admin=${currentUser != null and currentUser.role.name() == 'ADMIN'}">
+      <header th:replace="~{fragments/layout :: header}"></header>
+
+      <main class="container page">
+        <nav class="breadcrumbs" aria-label="Breadcrumb" th:if="${admin}">
+          <a href="/admin">Admin console</a> › <a href="/customers">Customers</a> › <span th:text="${customer.name}"></span>
+        </nav>
+        <div class="page-header">
+          <div>
+            <span class="eyebrow" th:text="${admin ? 'Customer' : 'Your account'}">Your account</span>
+            <h1 class="page-title" th:text="${customer.name}"></h1>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <form class="card form" method="post" th:action="@{/customers/{id}(id=${customer.id})}">
+            <h2>Contact details</h2>
+            <div class="form-row">
+              <div class="field">
+                <label for="name">Full name</label>
+                <input id="name" name="name" required th:value="${customer.name}" autocomplete="name" />
+              </div>
+              <div class="field">
+                <label for="phone">Phone</label>
+                <input id="phone" name="phone" type="tel" th:value="${customer.phone}" autocomplete="tel" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" type="email" name="email" required th:value="${customer.email}" autocomplete="email" />
+              <span class="field-hint">This is also the sign-in email. After changing it, sign out and sign in again.</span>
+            </div>
+            <div class="field">
+              <label for="shippingAddress">Shipping address</label>
+              <input id="shippingAddress" name="shippingAddress" th:value="${customer.shippingAddress}" autocomplete="street-address" />
+            </div>
+            <div class="button-row">
+              <button type="submit" class="btn btn-primary">Save changes</button>
+            </div>
+          </form>
+
+          <aside class="card account-side">
+            <h2 th:text="${admin ? 'Manage' : 'Shortcuts'}">Shortcuts</h2>
+            <th:block th:unless="${admin}">
+              <a href="/orders">Your orders →</a>
+              <a href="/checkout">Checkout →</a>
+              <a href="/products">Keep shopping →</a>
+            </th:block>
+            <th:block th:if="${admin}">
+              <a href="/customers">All customers →</a>
+              <a href="/orders">All orders →</a>
+            </th:block>
+          </aside>
+        </div>
+      </main>
+
+      <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+  </body>
+</html>

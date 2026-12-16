@@ -14,8 +14,7 @@ import Checkout from "./pages/Checkout.jsx";
 import Orders from "./pages/Orders.jsx";
 import OrderDetail from "./pages/OrderDetail.jsx";
 import Watchlist from "./pages/Watchlist.jsx";
-import Login from "./pages/Login.jsx";
-import Register from "./pages/Register.jsx";
+import { AuthCallback, ServerAuthRedirect } from "./pages/ServerAuth.jsx";
 import Account from "./pages/Account.jsx";
 import Stores from "./pages/Stores.jsx";
 import SellerStore from "./pages/SellerStore.jsx";
@@ -26,7 +25,11 @@ import NotFound from "./pages/NotFound.jsx";
 
 function ScrollToTop() {
     const { pathname } = useLocation();
-    useEffect(() => window.scrollTo(0, 0), [pathname]);
+    // Braces matter: newer browsers return a Promise from scrollTo, and an effect
+    // may only return a cleanup function.
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [pathname]);
     return null;
 }
 
@@ -47,8 +50,10 @@ export default function App() {
                                 <Route path="/sellers/:id" element={<SellerStore />} />
                                 <Route path="/cart" element={<Cart />} />
                                 <Route path="/watchlist" element={<Watchlist />} />
-                                <Route path="/login" element={<Login />} />
-                                <Route path="/register" element={<Register />} />
+                                {/* Sign-in and registration are server-rendered by marketplace-service. */}
+                                <Route path="/login" element={<ServerAuthRedirect page="login" />} />
+                                <Route path="/register" element={<ServerAuthRedirect page="register" />} />
+                                <Route path="/auth/callback" element={<AuthCallback />} />
 
                                 <Route path="/checkout" element={<RequireRole roles={["CUSTOMER"]}><Checkout /></RequireRole>} />
                                 <Route path="/orders" element={<RequireRole roles={["CUSTOMER"]}><Orders /></RequireRole>} />

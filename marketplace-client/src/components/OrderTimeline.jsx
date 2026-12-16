@@ -1,9 +1,10 @@
 import { formatDateTime, titleCase } from "../utils/format.js";
 
-const FLOW = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED"];
+const FLOW = ["PLACED", "PROCESSING", "SHIPPED", "DELIVERED"];
 
 export default function OrderTimeline({ order }) {
     const reached = Object.fromEntries(order.statusHistory.map((h) => [h.status, h.at]));
+    const done = (s) => s in reached;
     if (order.status === "CANCELLED") {
         return (
             <ol className="timeline cancelled">
@@ -20,7 +21,7 @@ export default function OrderTimeline({ order }) {
     return (
         <ol className="timeline">
             {FLOW.map((s) => (
-                <li key={s} className={reached[s] ? "done" : ""}>
+                <li key={s} className={done(s) ? "done" : ""}>
                     <span className="timeline-dot" />
                     <span>{titleCase(s)}</span>
                     <span className="muted small">{reached[s] ? formatDateTime(reached[s]) : ""}</span>

@@ -118,6 +118,17 @@ public class AuthService {
                 .flatMap(this::createSession);
     }
 
+    /**
+     * Issues a JWT session for a user who has already been authenticated by the
+     * server-rendered login form, so the React client can be handed a token.
+     */
+    public Mono<AuthResponse> sessionForEmail(String email) {
+
+        return users.findByEmail(email.trim().toLowerCase(Locale.ROOT))
+                .switchIfEmpty(Mono.error(invalidCredentials()))
+                .flatMap(this::createSession);
+    }
+
     public Mono<UserResponse> me(String userId) {
 
         return users.findById(userId)

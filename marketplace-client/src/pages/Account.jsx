@@ -59,7 +59,7 @@ function CustomerProfileForm({ customer, onSaved }) {
 }
 
 function CustomerAccount({ user }) {
-    const { data: customer, error, loading, reload, setData } = useAsync(() => customersApi.get(user.customerId), [user.customerId]);
+    const { data: customer, error, loading, reload, setData } = useAsync(() => customersApi.get(user.customerId ?? user.id), [user.customerId, user.id]);
     if (loading && !customer) return <Spinner />;
     if (error) return <ErrorMessage error={error} onRetry={reload} />;
     return (

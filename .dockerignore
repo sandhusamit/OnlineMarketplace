@@ -1,5 +1,12 @@
-target/
-.idea/
+# Build context for docker/backend.Dockerfile (the repository root).
+# The client builds from its own folder with its own .dockerignore.
+**/target/
+**/.idea/
+**/*.iml
+**/.DS_Store
 .git/
-*.iml
 .env
+marketplace-client/
+docs/
+scripts/
+*.zip

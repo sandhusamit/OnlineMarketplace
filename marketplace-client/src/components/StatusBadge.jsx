@@ -3,9 +3,9 @@ import { titleCase } from "../utils/format.js";
 const TONES = {
     ACTIVE: "success",
     DELIVERED: "success",
-    CONFIRMED: "info",
+    PROCESSING: "info",
     SHIPPED: "info",
-    PENDING: "warning",
+    PLACED: "warning",
     INACTIVE: "neutral",
     DISCONTINUED: "neutral",
     SUSPENDED: "danger",
