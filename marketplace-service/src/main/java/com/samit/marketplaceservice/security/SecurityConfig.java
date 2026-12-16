@@ -84,6 +84,10 @@ public class SecurityConfig {
                 .authenticationManager(manager)
                 .authorizeExchange(auth -> auth
                         .pathMatchers("/css/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/register/customer").permitAll()
+                        .pathMatchers("/admin", "/customers").hasRole("ADMIN")
+                        .pathMatchers("/profile", "/checkout").hasRole("CUSTOMER")
+                        .pathMatchers("/customers/**", "/orders", "/orders/**").hasAnyRole("CUSTOMER", "ADMIN")
                         .pathMatchers("/products", "/products/**", "/catalogue").permitAll()
                         .pathMatchers("/admin/products", "/admin/products/**").hasRole("ADMIN")
                         .pathMatchers("/sellers", "/sellers/**")
