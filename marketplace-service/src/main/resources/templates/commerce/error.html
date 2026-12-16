@@ -1,1 +1,9 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Marketplace</title><style>body{font:16px system-ui;max-width:900px;margin:35px auto;padding:16px}nav{display:flex;gap:18px;flex-wrap:wrap}label{display:block;margin:12px 0}input,select,button{padding:8px}td,th{padding:10px;text-align:left}table{border-collapse:collapse}tr{border-bottom:1px solid #ddd}</style></head><body><nav><a href="/products">Catalogue</a><a href="/profile">Profile</a><a href="/checkout">Checkout</a><a href="/orders">Orders</a><a href="/admin">Admin</a><a href="/register/customer">Register</a><a href="/login">Login</a><a href="/logout">Logout</a></nav><h1>Request unsuccessful</h1><p th:text="${error}"></p><a href="/orders">Order history</a></body></html>
+﻿<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><title>Marketplace</title><style>body{font:16px system-ui;max-width:900px;margin:35px auto;padding:16px}nav{display:flex;gap:18px;flex-wrap:wrap}label{display:block;margin:12px 0}input,select,button{padding:8px}td,th{padding:10px;text-align:left}table{border-collapse:collapse}tr{border-bottom:1px solid #ddd}</style><link rel="stylesheet" href="/css/marketplace.css"></head><body>
+<nav class="agora-nav">
+    <a class="agora-brand" href="/products">Agora</a>
+    <a href="/products">Marketplace</a>
+    <a href="/profile">My Profile</a>
+    <a href="/checkout">Checkout</a>
+    <a href="/orders">My Orders</a>
+    <a href="/admin">Administration</a>
+</nav><nav><a href="/products">Catalogue</a><a href="/profile">Profile</a><a href="/checkout">Checkout</a><a href="/orders">Orders</a><a href="/admin">Admin</a><a href="/register/customer">Register</a><a href="/login">Login</a><a href="/logout">Logout</a></nav><h1>Request unsuccessful</h1><p th:text="${error}"></p><a href="/orders">Order history</a></body></html>

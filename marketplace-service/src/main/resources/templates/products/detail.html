@@ -1,1 +1,9 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body><h1 th:text="${product.name}"></h1><p th:text="${product.description}"></p><p th:text="${product.price}"></p><p th:text="${product.quantity}"></p><p th:text="${product.status}"></p><a href="/products">Catalogue</a></body></html>
+﻿<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
+<nav class="agora-nav">
+    <a class="agora-brand" href="/products">Agora</a>
+    <a href="/products">Marketplace</a>
+    <a href="/profile">My Profile</a>
+    <a href="/checkout">Checkout</a>
+    <a href="/orders">My Orders</a>
+    <a href="/admin">Administration</a>
+</nav><h1 th:text="${product.name}"></h1><p th:text="${product.description}"></p><p th:text="${product.price}"></p><p th:text="${product.quantity}"></p><p th:text="${product.status}"></p><a href="/products">Catalogue</a></body></html>
