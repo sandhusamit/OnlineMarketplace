@@ -1,0 +1,29 @@
+# Production image: build the React app once, then serve the static files with nginx.
+# (The plain Dockerfile is the hot-reloading dev server used by the root compose.yaml.)
+#
+# The browser calls the API and the sign-in pages directly, so their public addresses
+# are baked in at build time:
+#   docker build -f Dockerfile.prod \
+#     --build-arg VITE_API_BASE_URL=http://<host>:8080/api \
+#     --build-arg VITE_AUTH_BASE_URL=http://<host>:8081 .
+
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+ARG VITE_API_BASE_URL
+ARG VITE_AUTH_BASE_URL
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
+    VITE_AUTH_BASE_URL=$VITE_AUTH_BASE_URL \
+    VITE_USE_MOCK_API=false
+RUN test -n "$VITE_API_BASE_URL" && test -n "$VITE_AUTH_BASE_URL" \
+    || (echo "Pass --build-arg VITE_API_BASE_URL and VITE_AUTH_BASE_URL" && exit 1)
+RUN npm run build
+
+FROM nginx:alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
+HEALTHCHECK --interval=10s --timeout=5s --retries=5 \
+    CMD wget -qO /dev/null http://127.0.0.1/ || exit 1

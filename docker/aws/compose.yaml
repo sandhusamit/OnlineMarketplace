@@ -1,0 +1,48 @@
+# Production stack for the single AWS EC2 server (see "Running on AWS" in the README).
+# It runs the images built on a developer machine; nothing is built on the server.
+#
+# Needs a .env next to it with:
+#   PUBLIC_URL  the address people open, e.g. http://203.0.113.10 (no trailing slash)
+#   JWT_SECRET  base64 HS256 key (the deploy script reads it from Parameter Store)
+
+services:
+
+  mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    # Keep MongoDB's cache small; it shares a 4 GB server with three JVMs.
+    command: ["--wiredTigerCacheSizeGB", "0.5"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    # No published port: only the backend can reach the database.
+
+  marketplace-backend:
+    image: marketplace-backend:aws
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "8080:8080"   # gateway: the API the React client calls
+      - "8081:8081"   # marketplace-service: Thymeleaf pages and sign-in
+      # 8761 (Eureka) stays private to the container.
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/online_marketplace
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET missing from .env}
+      CORS_ALLOWED_ORIGIN: ${PUBLIC_URL:?PUBLIC_URL missing from .env}
+      CLIENT_URL: ${PUBLIC_URL}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  marketplace-client:
+    image: marketplace-client:aws
+    restart: unless-stopped
+    ports:
+      - "80:80"
+
+volumes:
+  mongo-data:
