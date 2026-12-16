@@ -17,6 +17,11 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.core.MethodParameter;
+import org.springframework.web.reactive.BindingContext;
+import org.springframework.web.reactive.result.method.HandlerMethodArgumentResolver;
+import org.springframework.web.server.ServerWebExchange;
 
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -34,6 +39,27 @@ class SellerControllerTest {
         client = WebTestClient
                 .bindToController(new SellerController(service))
                 .controllerAdvice(new GlobalExceptionHandler())
+.argumentResolvers(config -> config.addCustomResolver(
+    new HandlerMethodArgumentResolver() {
+        @Override
+        public boolean supportsParameter(MethodParameter parameter) {
+            return parameter.getParameterType() == Jwt.class;
+        }
+
+        @Override
+        public Mono<Object> resolveArgument(
+                MethodParameter parameter,
+                BindingContext context,
+                ServerWebExchange exchange) {
+
+            return Mono.just(Jwt.withTokenValue("test-token")
+                    .header("alg", "HS256")
+                    .subject("u1")
+                    .claim("role", "ADMIN")
+                    .build());
+        }
+    }
+))
                 .build();
 
         seller = new Seller(
@@ -127,6 +153,8 @@ class SellerControllerTest {
 
     @Test
     void shouldUpdateSeller() {
+        when(service.findById("s1"))
+                .thenReturn(Mono.just(seller));
         when(service.update(eq("s1"), any(UpdateSellerRequest.class)))
                 .thenReturn(Mono.just(seller));
 
@@ -149,6 +177,8 @@ class SellerControllerTest {
 
     @Test
     void shouldUpdateStatus() {
+        when(service.findById("s1"))
+                .thenReturn(Mono.just(seller));
         Seller suspended = new Seller(
                 seller.id(), seller.userId(),
                 seller.storeName(), seller.contactName(),
@@ -185,3 +215,4 @@ class SellerControllerTest {
         verify(service).delete("s1");
     }
 }
+
